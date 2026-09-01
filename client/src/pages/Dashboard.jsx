@@ -3,8 +3,8 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import useJobStore from '../store/useJobStore';
 import useOperationStore from '../store/useOperationStore';
-import { StatusDonut, ApplicationFunnel } from '../components/charts/DashboardCharts';
-import { Briefcase, Send, Users, Award, Target, CalendarDays } from 'lucide-react';
+import { StatusDonut, ApplicationFunnel, ApplicationsTimelineChart } from '../components/charts/DashboardCharts';
+import { Briefcase, Send, Users, Award, Target, CalendarDays, LineChart as LineChartIcon, UserPlus, FileText } from 'lucide-react';
 
 export default function Dashboard() {
   const { stats, fetchStats, jobs, fetchJobs, isLoading } = useJobStore();
@@ -60,6 +60,18 @@ export default function Dashboard() {
 
   const daysLeft = getDaysLeft();
 
+  // Referral vs Normal
+  const getReferralCount = (type) => {
+    if (!stats || !stats.referralStats) return 0;
+    const found = stats.referralStats.find(s => s.application_type === type);
+    return found ? found.count : 0;
+  };
+
+  const normalCount = getReferralCount('Normal');
+  const referralCount = getReferralCount('Referral');
+  const referralPercentage = totalApplications > 0 ? Math.round((referralCount / totalApplications) * 100) : 0;
+  const successRate = totalApplications > 0 ? Math.round((offers / totalApplications) * 100) : 0;
+
   if (!activeOp) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
@@ -113,6 +125,66 @@ export default function Dashboard() {
         <StatCard title="Applications Sent" value={nonWishlist} icon={Send} color="accent-purple" delay={0.2} />
         <StatCard title="Active Interviews" value={activeInterviews} icon={Users} color="accent-amber" delay={0.3} />
         <StatCard title="Offers Received" value={offers} icon={Award} color="accent-emerald" delay={0.4} />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Timeline Chart */}
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.45 }}
+          className="glass-panel p-6 lg:col-span-2"
+        >
+          <div className="flex items-center gap-2 mb-6">
+            <LineChartIcon className="text-accent-blue" />
+            <h3 className="text-lg font-heading font-semibold text-white">Application Timeline</h3>
+          </div>
+          <ApplicationsTimelineChart data={stats?.applicationsTimeline} />
+        </motion.div>
+
+        {/* Breakdown Stats */}
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.48 }}
+          className="glass-panel p-6 space-y-6 flex flex-col justify-between"
+        >
+          <div>
+            <h3 className="text-lg font-heading font-semibold text-white mb-6">Strategy Insights</h3>
+            
+            <div className="space-y-4">
+              <div className="bg-white/5 border border-white/5 rounded-xl p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-blue-500/10 rounded-lg"><FileText size={18} className="text-blue-400" /></div>
+                  <div>
+                    <p className="text-sm text-gray-400">Normal Apps</p>
+                    <p className="text-xl font-bold text-white">{normalCount}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white/5 border border-white/5 rounded-xl p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-purple-500/10 rounded-lg"><UserPlus size={18} className="text-purple-400" /></div>
+                  <div>
+                    <p className="text-sm text-gray-400">Referrals</p>
+                    <p className="text-xl font-bold text-white">{referralCount}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-bold text-purple-400">{referralPercentage}%</p>
+                  <p className="text-xs text-gray-500">of total</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-white/5 text-center">
+            <p className="text-gray-400 text-sm mb-1">Overall Success Rate</p>
+            <p className="text-3xl font-heading font-bold text-emerald-400">{successRate}%</p>
+            <p className="text-xs text-gray-500 mt-1">Offers / Total Applications</p>
+          </div>
+        </motion.div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

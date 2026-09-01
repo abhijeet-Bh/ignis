@@ -101,3 +101,60 @@ function EmptyChart({ message }) {
     </div>
   );
 }
+
+export function ApplicationsTimelineChart({ data }) {
+  if (!data || data.length === 0) return <EmptyChart message="No timeline data yet" />;
+
+  // Format data for chart
+  const formattedData = data.map(item => ({
+    ...item,
+    formattedDate: new Date(item.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  }));
+
+  const CustomTimelineTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-elevated border border-white/10 p-3 rounded-lg shadow-xl">
+          <p className="text-gray-400 text-sm mb-1">{payload[0].payload.formattedDate}</p>
+          <p className="text-white font-bold">Applications: <span className="text-accent-blue">{payload[0].value}</span></p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <div className="h-72 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={formattedData} margin={{ top: 20, right: 20, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
+          <XAxis 
+            dataKey="formattedDate" 
+            stroke="#9CA3AF" 
+            tick={{ fill: '#9CA3AF', fontSize: 12 }} 
+            tickLine={false}
+            axisLine={false}
+            dy={10}
+          />
+          <YAxis 
+            stroke="#9CA3AF" 
+            tick={{ fill: '#9CA3AF', fontSize: 12 }}
+            tickLine={false}
+            axisLine={false}
+            dx={-10}
+          />
+          <Tooltip content={<CustomTimelineTooltip />} cursor={{ stroke: '#4B5563', strokeWidth: 1, strokeDasharray: '3 3' }} />
+          <Line 
+            type="monotone" 
+            dataKey="count" 
+            stroke="#3B82F6" 
+            strokeWidth={3}
+            dot={{ r: 4, fill: '#1F2937', stroke: '#3B82F6', strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: '#3B82F6', stroke: '#fff', strokeWidth: 2 }}
+            animationDuration={1500}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, Building2, Briefcase, MapPin, DollarSign, Calendar, 
-  Link as LinkIcon, AlignLeft, Target, AlertCircle, Clock, Image as ImageIcon 
+  Link as LinkIcon, AlignLeft, Target, AlertCircle, Clock, Image as ImageIcon, Users, Globe 
 } from 'lucide-react';
 import useSettingsStore from '../../../src/store/useSettingsStore';
 import useOperationStore from '../../../src/store/useOperationStore';
@@ -46,7 +46,10 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
     priority: 'Medium',
     applied_at: '',
     deadline: '',
-    operation_id: ''
+    operation_id: '',
+    application_type: 'Normal',
+    referrer_name: '',
+    platform: 'LinkedIn'
   });
 
   const [logoFile, setLogoFile] = useState(null);
@@ -56,18 +59,21 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
     if (isOpen) {
       if (job) {
         setFormData({
-          ...job,
-          salary_min: job.salary_min || '',
-          salary_max: job.salary_max || '',
-          salary_type: job.salary_type || 'Range',
-          currency: job.currency || settings?.base_currency || 'USD',
-          operation_id: job.operation_id || ''
+          company: job.company, role: job.role, status: job.status, location: job.location || '',
+          job_type: job.job_type || 'Hybrid', salary_min: job.salary_min || '',
+          salary_max: job.salary_max || '', salary_type: job.salary_type || 'Range',
+          currency: job.currency || settings?.base_currency || 'USD', url: job.url || '',
+          notes: job.notes || '', priority: job.priority || 'Medium', applied_at: job.applied_at || '',
+          deadline: job.deadline || '', operation_id: job.operation_id || activeOperationId || '',
+          application_type: job.application_type || 'Normal', referrer_name: job.referrer_name || '',
+          platform: job.platform || 'LinkedIn'
         });
         setLogoPreview(job.company_logo ? `http://localhost:3001${job.company_logo}` : null);
       } else {
         setFormData({
           company: '', role: '', status: 'Wishlist', location: '', job_type: 'Hybrid',
-          salary_min: '', salary_max: '', salary_type: 'Range', currency: settings?.base_currency || 'USD', url: '', notes: '', priority: 'Medium', applied_at: '', deadline: '', operation_id: activeOperationId || ''
+          salary_min: '', salary_max: '', salary_type: 'Range', currency: settings?.base_currency || 'USD', url: '', notes: '', priority: 'Medium', applied_at: '', deadline: '', operation_id: activeOperationId || '',
+          application_type: 'Normal', referrer_name: '', platform: 'LinkedIn'
         });
         setLogoPreview(null);
       }
@@ -283,6 +289,59 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
 
             {/* 3. Links & Timeline */}
             <div className="space-y-4">
+              <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Platform & Sourcing</h3>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Globe size={16} /> Platform
+                  </label>
+                  <select 
+                    className="input-field w-full appearance-none"
+                    value={formData.platform} 
+                    onChange={e => setFormData({...formData, platform: e.target.value})}
+                  >
+                    {(settings?.platforms_list || ["LinkedIn", "GlassDoor", "CareerSite"]).map(p => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Users size={16} /> App Type
+                  </label>
+                  <select 
+                    className="input-field w-full appearance-none"
+                    value={formData.application_type} 
+                    onChange={e => setFormData({...formData, application_type: e.target.value})}
+                  >
+                    <option value="Normal">Normal</option>
+                    <option value="Referral">Referral</option>
+                  </select>
+                </div>
+              </div>
+
+              {formData.application_type === 'Referral' && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                >
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Target size={16} /> Referrer Name
+                  </label>
+                  <input 
+                    type="text" 
+                    className="input-field w-full" 
+                    value={formData.referrer_name} 
+                    onChange={e => setFormData({...formData, referrer_name: e.target.value})}
+                    placeholder="e.g. John Doe (Manager)"
+                  />
+                </motion.div>
+              )}
+
+              <hr className="border-white/5 my-4" />
+
               <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Timeline & Links</h3>
 
               <div>

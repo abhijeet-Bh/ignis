@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS jobs (
   operation_id INTEGER DEFAULT 1,
   applied_at  TEXT,
   deadline    TEXT,
+  application_type TEXT DEFAULT 'Normal', -- Normal | Referral
+  referrer_name TEXT,
+  platform    TEXT DEFAULT 'LinkedIn',
   created_at  TEXT DEFAULT (datetime('now')),
   updated_at  TEXT DEFAULT (datetime('now'))
 );
@@ -35,5 +38,6 @@ CREATE TABLE IF NOT EXISTS user_settings (
   profile_picture TEXT,
   base_currency TEXT DEFAULT 'USD',
   enable_company_logos BOOLEAN DEFAULT 0,
-  onboarding_completed BOOLEAN DEFAULT 0
+  onboarding_completed BOOLEAN DEFAULT 0,
+  platforms_list TEXT DEFAULT '["LinkedIn", "GlassDoor", "CareerSite"]'
 );

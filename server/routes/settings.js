@@ -27,10 +27,18 @@ router.get('/', (req, res, next) => {
     // Create default if none exists
     if (!settings) {
       db.prepare(`
-        INSERT INTO user_settings (id, name, title, base_currency, enable_company_logos, onboarding_completed) 
-        VALUES (1, 'Agent', 'Software Engineer', 'USD', 0, 0)
+        INSERT INTO user_settings (id, name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list) 
+        VALUES (1, 'Agent', 'Software Engineer', 'USD', 0, 0, '["LinkedIn", "GlassDoor", "CareerSite"]')
       `).run();
       settings = db.prepare('SELECT * FROM user_settings WHERE id = 1').get();
+    }
+    
+    if (settings && settings.platforms_list) {
+      try {
+        settings.platforms_list = JSON.parse(settings.platforms_list);
+      } catch (e) {
+        settings.platforms_list = ["LinkedIn", "GlassDoor", "CareerSite"];
+      }
     }
     
     res.json(settings);
@@ -42,18 +50,32 @@ router.get('/', (req, res, next) => {
 // PUT /api/settings - Update settings
 router.put('/', upload.single('profile_picture'), (req, res, next) => {
   try {
-    const { name, title, base_currency, enable_company_logos, onboarding_completed } = req.body;
-    let updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ? WHERE id = 1';
+    const { name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list } = req.body;
+    let updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ?';
     let params = [name, title, base_currency, enable_company_logos === 'true' || enable_company_logos === true ? 1 : 0, onboarding_completed === 'true' || onboarding_completed === true ? 1 : 0];
+
+    if (platforms_list !== undefined) {
+      updateQuery += ', platforms_list = ?';
+      params.push(typeof platforms_list === 'string' ? platforms_list : JSON.stringify(platforms_list));
+    }
 
     // If a new file was uploaded, update the picture path
     if (req.file) {
-      updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ?, profile_picture = ? WHERE id = 1';
+      updateQuery += ', profile_picture = ?';
       params.push(`/uploads/${req.file.filename}`);
     }
 
+    updateQuery += ' WHERE id = 1';
+
     db.prepare(updateQuery).run(...params);
     const updatedSettings = db.prepare('SELECT * FROM user_settings WHERE id = 1').get();
+    if (updatedSettings && updatedSettings.platforms_list) {
+      try {
+        updatedSettings.platforms_list = JSON.parse(updatedSettings.platforms_list);
+      } catch (e) {
+        updatedSettings.platforms_list = ["LinkedIn", "GlassDoor", "CareerSite"];
+      }
+    }
     res.json(updatedSettings);
   } catch (error) {
     next(error);

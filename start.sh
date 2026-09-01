@@ -1,12 +1,12 @@
 #!/bin/bash
-# start.sh - Launch script for Operation Dualis
+# start.sh - Launch script for Ignis
 
-echo "🚀 Starting Operation Dualis..."
+echo "🚀 Starting Ignis..."
 
 # Function to handle exit
 cleanup() {
   echo ""
-  echo "🛑 Shutting down Operation Dualis..."
+  echo "🛑 Shutting down Ignis..."
   kill $(jobs -p) 2>/dev/null
   exit
 }
@@ -47,7 +47,7 @@ sleep 3
 echo "🌐 Opening browser..."
 open http://localhost:5173
 
-echo "✅ Operation Dualis is running!"
+echo "✅ Ignis is running!"
 echo "Press Ctrl+C to stop both servers."
 
 # Wait for background processes

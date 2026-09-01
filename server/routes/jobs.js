@@ -74,22 +74,54 @@ router.get('/', (req, res, next) => {
 router.get('/stats', (req, res, next) => {
   try {
     const { operation_id } = req.query;
-    let byStatus, byPriority, totalRow;
+    let byStatus, byPriority, totalRow, applicationsTimeline, referralStats;
 
     if (operation_id) {
       byStatus = db.prepare('SELECT status, COUNT(*) as count FROM jobs WHERE operation_id = ? GROUP BY status').all(operation_id);
       byPriority = db.prepare('SELECT priority, COUNT(*) as count FROM jobs WHERE operation_id = ? GROUP BY priority').all(operation_id);
       totalRow = db.prepare('SELECT COUNT(*) as count FROM jobs WHERE operation_id = ?').get(operation_id);
+      
+      applicationsTimeline = db.prepare(`
+        SELECT applied_at as date, COUNT(*) as count 
+        FROM jobs 
+        WHERE operation_id = ? AND applied_at IS NOT NULL 
+        GROUP BY applied_at 
+        ORDER BY applied_at ASC
+      `).all(operation_id);
+
+      referralStats = db.prepare(`
+        SELECT application_type, COUNT(*) as count 
+        FROM jobs 
+        WHERE operation_id = ? 
+        GROUP BY application_type
+      `).all(operation_id);
+
     } else {
       byStatus = db.prepare('SELECT status, COUNT(*) as count FROM jobs GROUP BY status').all();
       byPriority = db.prepare('SELECT priority, COUNT(*) as count FROM jobs GROUP BY priority').all();
       totalRow = db.prepare('SELECT COUNT(*) as count FROM jobs').get();
+      
+      applicationsTimeline = db.prepare(`
+        SELECT applied_at as date, COUNT(*) as count 
+        FROM jobs 
+        WHERE applied_at IS NOT NULL 
+        GROUP BY applied_at 
+        ORDER BY applied_at ASC
+      `).all();
+
+      referralStats = db.prepare(`
+        SELECT application_type, COUNT(*) as count 
+        FROM jobs 
+        GROUP BY application_type
+      `).all();
     }
     
     res.json({
       total: totalRow.count,
       byStatus,
-      byPriority
+      byPriority,
+      applicationsTimeline,
+      referralStats
     });
   } catch (error) {
     next(error);
@@ -113,17 +145,17 @@ router.get('/:id', (req, res, next) => {
 router.post('/', upload.single('company_logo'), (req, res, next) => {
   try {
     const parsedBody = parseFormData(req.body);
-    const { company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, url, notes, priority, applied_at, deadline, operation_id } = parsedBody;
+    const { company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, url, notes, priority, applied_at, deadline, operation_id, application_type, referrer_name, platform } = parsedBody;
     
     const company_logo = req.file ? `/uploads/${req.file.filename}` : null;
 
     const stmt = db.prepare(`
-      INSERT INTO jobs (company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, company_logo, url, notes, priority, applied_at, deadline, operation_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO jobs (company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, company_logo, url, notes, priority, applied_at, deadline, operation_id, application_type, referrer_name, platform)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
     const info = stmt.run(
-      company, role, status || 'Wishlist', location, job_type, salary_min, salary_max, salary_type || 'Range', currency || 'USD', company_logo, url, notes, priority || 'Medium', applied_at, deadline, operation_id || 1
+      company, role, status || 'Wishlist', location, job_type, salary_min, salary_max, salary_type || 'Range', currency || 'USD', company_logo, url, notes, priority || 'Medium', applied_at, deadline, operation_id || 1, application_type || 'Normal', referrer_name, platform || 'LinkedIn'
     );
     
     const newJob = db.prepare('SELECT * FROM jobs WHERE id = ?').get(info.lastInsertRowid);
@@ -148,7 +180,7 @@ router.put('/:id', upload.single('company_logo'), (req, res, next) => {
     const updates = [];
     const params = [];
     
-    const fields = ['company', 'role', 'status', 'location', 'job_type', 'salary_min', 'salary_max', 'salary_type', 'currency', 'url', 'notes', 'priority', 'applied_at', 'deadline', 'operation_id'];
+    const fields = ['company', 'role', 'status', 'location', 'job_type', 'salary_min', 'salary_max', 'salary_type', 'currency', 'url', 'notes', 'priority', 'applied_at', 'deadline', 'operation_id', 'application_type', 'referrer_name', 'platform'];
     
     for (const field of fields) {
       if (parsedBody[field] !== undefined) {

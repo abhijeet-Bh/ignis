@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, User, Briefcase, Coins, Building, Save, Target, Trash2, ShieldAlert } from 'lucide-react';
+import { Camera, User, Briefcase, Coins, Building, Save, Target, Trash2, ShieldAlert, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useSettingsStore from '../store/useSettingsStore';
 import useOperationStore from '../store/useOperationStore';
@@ -33,6 +33,8 @@ export default function Settings() {
   const [title, setTitle] = useState('');
   const [baseCurrency, setBaseCurrency] = useState('USD');
   const [enableLogos, setEnableLogos] = useState(false);
+  const [platformsList, setPlatformsList] = useState([]);
+  const [newPlatform, setNewPlatform] = useState('');
   const [previewImage, setPreviewImage] = useState(null);
   const [file, setFile] = useState(null);
   
@@ -49,6 +51,7 @@ export default function Settings() {
       setTitle(settings.title || '');
       setBaseCurrency(settings.base_currency || 'USD');
       setEnableLogos(Boolean(settings.enable_company_logos));
+      setPlatformsList(settings.platforms_list || ["LinkedIn", "GlassDoor", "CareerSite"]);
       if (settings.profile_picture) {
         setPreviewImage(`http://localhost:3001${settings.profile_picture}`);
       }
@@ -65,6 +68,17 @@ export default function Settings() {
     }
   };
 
+  const handleAddPlatform = () => {
+    if (newPlatform.trim() && !platformsList.includes(newPlatform.trim())) {
+      setPlatformsList([...platformsList, newPlatform.trim()]);
+      setNewPlatform('');
+    }
+  };
+
+  const handleRemovePlatform = (platformToRemove) => {
+    setPlatformsList(platformsList.filter(p => p !== platformToRemove));
+  };
+
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     const formData = new FormData();
@@ -72,6 +86,7 @@ export default function Settings() {
     formData.append('title', title);
     formData.append('base_currency', baseCurrency);
     formData.append('enable_company_logos', enableLogos);
+    formData.append('platforms_list', JSON.stringify(platformsList));
     if (file) {
       formData.append('profile_picture', file);
     }
@@ -200,6 +215,45 @@ export default function Settings() {
                 </label>
               </div>
             </div>
+
+            {/* Platform Settings */}
+            <div className="pt-4 border-t border-white/5">
+              <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-3">
+                <Target size={16} /> Custom Platforms
+              </label>
+              <div className="flex flex-wrap gap-2 mb-3">
+                {platformsList.map(platform => (
+                  <span key={platform} className="px-3 py-1 bg-white/10 text-white rounded-full text-sm flex items-center gap-2">
+                    {platform}
+                    <button 
+                      type="button" 
+                      onClick={() => handleRemovePlatform(platform)}
+                      className="text-gray-400 hover:text-red-400 transition-colors"
+                    >
+                      <X size={14} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input 
+                  type="text" 
+                  className="input-field max-w-xs" 
+                  placeholder="Add new platform..." 
+                  value={newPlatform}
+                  onChange={e => setNewPlatform(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddPlatform())}
+                />
+                <button 
+                  type="button" 
+                  onClick={handleAddPlatform}
+                  className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-white transition-colors flex items-center gap-2"
+                >
+                  <Plus size={16} /> Add
+                </button>
+              </div>
+            </div>
+
           </div>
 
           <div className="flex justify-end pt-4">
@@ -251,7 +305,9 @@ export default function Settings() {
 
                   <button 
                     onClick={() => triggerModal(op, 'delete')}
-                    className="px-3 py-1.5 text-red-400 bg-red-500/10 hover:bg-red-500/20 rounded border border-red-500/20 transition-colors text-sm font-medium flex items-center gap-1.5"
+                    disabled={operations.length === 1}
+                    title={operations.length === 1 ? "Cannot delete the only operation" : "Delete Operation"}
+                    className="px-3 py-1.5 text-red-400 bg-red-500/10 hover:bg-red-500/20 rounded border border-red-500/20 transition-colors text-sm font-medium flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Trash2 size={16} /> Delete
                   </button>
