@@ -1,0 +1,19 @@
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: 'http://localhost:3001/api',
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+export const jobsApi = {
+  getAll: (params) => api.get('/jobs', { params }).then(res => res.data),
+  getStats: () => api.get('/jobs/stats').then(res => res.data),
+  getById: (id) => api.get(`/jobs/${id}`).then(res => res.data),
+  create: (data) => api.post('/jobs', data).then(res => res.data),
+  update: (id, data) => api.put(`/jobs/${id}`, data).then(res => res.data),
+  delete: (id) => api.delete(`/jobs/${id}`).then(res => res.data)
+};
+
+export default api;

@@ -1,0 +1,103 @@
+import { 
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
+  PieChart, Pie, Cell, LineChart, Line, CartesianGrid 
+} from 'recharts';
+
+const STATUS_COLORS = {
+  'Wishlist': '#6B7280',    // gray-500
+  'Applied': '#3B82F6',     // blue-500
+  'Screening': '#8B5CF6',   // purple-500
+  'Interview': '#F59E0B',   // amber-500
+  'Offer': '#10B981',       // emerald-500
+  'Rejected': '#F43F5E',    // rose-500
+  'Accepted': '#4ade80'     // green-400
+};
+
+const CustomTooltip = ({ active, payload, label }) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-elevated border border-white/10 p-3 rounded-lg shadow-xl">
+        <p className="text-white font-medium mb-1">{label || payload[0].name}</p>
+        <p className="text-accent-blue font-bold">
+          {payload[0].value} {payload[0].value === 1 ? 'Job' : 'Jobs'}
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
+
+export function StatusDonut({ data }) {
+  if (!data || data.length === 0) return <EmptyChart message="No status data yet" />;
+  
+  return (
+    <div className="h-64 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={data}
+            cx="50%"
+            cy="50%"
+            innerRadius={60}
+            outerRadius={80}
+            paddingAngle={5}
+            dataKey="count"
+            nameKey="status"
+            stroke="none"
+          >
+            {data.map((entry, index) => (
+              <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.status] || STATUS_COLORS['Wishlist']} />
+            ))}
+          </Pie>
+          <Tooltip content={<CustomTooltip />} />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function ApplicationFunnel({ data }) {
+  // Convert standard DB data into funnel format
+  // We want to show a progressive funnel: Applied -> Screening -> Interview -> Offer
+  
+  if (!data || data.length === 0) return <EmptyChart message="No funnel data yet" />;
+  
+  const getCount = (status) => {
+    const found = data.find(d => d.status === status);
+    return found ? found.count : 0;
+  };
+
+  const funnelData = [
+    { name: 'Applied', value: getCount('Applied') + getCount('Screening') + getCount('Interview') + getCount('Offer') + getCount('Rejected') + getCount('Accepted') },
+    { name: 'Screening', value: getCount('Screening') + getCount('Interview') + getCount('Offer') + getCount('Accepted') },
+    { name: 'Interview', value: getCount('Interview') + getCount('Offer') + getCount('Accepted') },
+    { name: 'Offer', value: getCount('Offer') + getCount('Accepted') }
+  ].filter(d => d.value > 0);
+
+  if (funnelData.length === 0) return <EmptyChart message="Apply to jobs to see funnel" />;
+
+  return (
+    <div className="h-64 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={funnelData} layout="vertical" margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>
+          <XAxis type="number" hide />
+          <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: '#9CA3AF' }} />
+          <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
+          <Bar dataKey="value" fill="#3B82F6" radius={[0, 4, 4, 0]} barSize={24}>
+            {funnelData.map((entry, index) => (
+              <Cell key={`cell-${index}`} fill={Object.values(STATUS_COLORS)[index + 1]} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function EmptyChart({ message }) {
+  return (
+    <div className="h-64 w-full flex items-center justify-center text-gray-500 text-sm">
+      {message}
+    </div>
+  );
+}
