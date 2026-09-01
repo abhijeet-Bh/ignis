@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, User, Briefcase, Coins, Building, Save } from 'lucide-react';
+import { Camera, User, Briefcase, Coins, Building, Save, Target, Trash2, ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useSettingsStore from '../store/useSettingsStore';
+import useOperationStore from '../store/useOperationStore';
+import MotivationDeleteModal from '../components/operations/MotivationDeleteModal';
 
 const CustomToggle = ({ checked, onChange }) => (
   <button 
@@ -22,7 +24,11 @@ const CustomToggle = ({ checked, onChange }) => (
 
 export default function Settings() {
   const { settings, updateSettings, isLoading } = useSettingsStore();
+  const { operations, updateOperation } = useOperationStore();
   
+  const [activeTab, setActiveTab] = useState('profile');
+  
+  // Profile State
   const [name, setName] = useState('');
   const [title, setTitle] = useState('');
   const [baseCurrency, setBaseCurrency] = useState('USD');
@@ -30,6 +36,11 @@ export default function Settings() {
   const [previewImage, setPreviewImage] = useState(null);
   const [file, setFile] = useState(null);
   
+  // Operation Controls State
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [selectedOp, setSelectedOp] = useState(null);
+  const [modalMode, setModalMode] = useState('delete'); // 'delete' or 'drop'
+
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -54,7 +65,7 @@ export default function Settings() {
     }
   };
 
-  const handleSave = async (e) => {
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
     const formData = new FormData();
     formData.append('name', name);
@@ -73,6 +84,17 @@ export default function Settings() {
     }
   };
 
+  const handleStatusChange = async (op, newStatus) => {
+    await updateOperation(op.id, { ...op, status: newStatus });
+    toast.success(`Operation status updated to ${newStatus}`);
+  };
+
+  const triggerModal = (op, mode) => {
+    setSelectedOp(op);
+    setModalMode(mode);
+    setIsDeleteModalOpen(true);
+  };
+
   if (isLoading && !settings) {
     return <div className="text-gray-400">Loading settings...</div>;
   }
@@ -82,103 +104,176 @@ export default function Settings() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="max-w-3xl space-y-8"
+      className="max-w-4xl space-y-8"
     >
       <header>
-        <h1 className="text-3xl font-heading font-bold text-white mb-2">Settings</h1>
-        <p className="text-gray-400">Manage your profile and application preferences.</p>
+        <h1 className="text-3xl font-heading font-bold text-white mb-2">Settings & Controls</h1>
+        <p className="text-gray-400">Manage your profile, preferences, and operations.</p>
       </header>
 
-      <form onSubmit={handleSave} className="space-y-8">
-        
-        {/* Profile Section */}
-        <div className="glass-panel p-8 space-y-6">
-          <h2 className="text-xl font-heading font-semibold text-white border-b border-white/5 pb-4">Profile Information</h2>
-          
-          <div className="flex flex-col sm:flex-row gap-8 items-start">
-            <div className="flex flex-col items-center gap-3">
-              <div 
-                onClick={() => fileInputRef.current?.click()}
-                className="w-24 h-24 rounded-2xl bg-white/5 border-2 border-dashed border-white/20 flex flex-col items-center justify-center cursor-pointer hover:border-accent-blue hover:bg-white/10 transition-all overflow-hidden relative group"
-              >
-                {previewImage ? (
-                  <>
-                    <img src={previewImage} alt="Preview" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                      <Camera className="text-white" />
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <Camera className="text-gray-400 mb-1" />
-                    <span className="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Upload</span>
-                  </>
-                )}
-              </div>
-              <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageChange} />
-            </div>
+      {/* Tabs */}
+      <div className="flex border-b border-white/10 gap-8 mb-6">
+        <button 
+          onClick={() => setActiveTab('profile')}
+          className={`pb-3 font-medium transition-colors ${activeTab === 'profile' ? 'text-accent-blue border-b-2 border-accent-blue' : 'text-gray-400 hover:text-gray-300'}`}
+        >
+          Profile & Preferences
+        </button>
+        <button 
+          onClick={() => setActiveTab('operations')}
+          className={`pb-3 font-medium transition-colors ${activeTab === 'operations' ? 'text-accent-blue border-b-2 border-accent-blue' : 'text-gray-400 hover:text-gray-300'}`}
+        >
+          Operation Controls
+        </button>
+      </div>
 
-            <div className="flex-1 space-y-4 w-full">
-              <div>
-                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                  <User size={16} /> Display Name
-                </label>
-                <input type="text" className="input-field w-full" value={name} onChange={e => setName(e.target.value)} required />
+      {activeTab === 'profile' && (
+        <form onSubmit={handleSaveProfile} className="space-y-8">
+          {/* Profile Section */}
+          <div className="glass-panel p-8 space-y-6">
+            <h2 className="text-xl font-heading font-semibold text-white border-b border-white/5 pb-4">Profile Information</h2>
+            
+            <div className="flex flex-col sm:flex-row gap-8 items-start">
+              <div className="flex flex-col items-center gap-3">
+                <div 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-24 h-24 rounded-2xl bg-white/5 border-2 border-dashed border-white/20 flex flex-col items-center justify-center cursor-pointer hover:border-accent-blue hover:bg-white/10 transition-all overflow-hidden relative group"
+                >
+                  {previewImage ? (
+                    <>
+                      <img src={previewImage} alt="Preview" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                        <Camera className="text-white" />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <Camera className="text-gray-400 mb-1" />
+                      <span className="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Upload</span>
+                    </>
+                  )}
+                </div>
+                <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageChange} />
               </div>
-              <div>
-                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                  <Briefcase size={16} /> Professional Title
-                </label>
-                <input type="text" className="input-field w-full" value={title} onChange={e => setTitle(e.target.value)} required />
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Preferences Section */}
-        <div className="glass-panel p-8 space-y-6">
-          <h2 className="text-xl font-heading font-semibold text-white border-b border-white/5 pb-4">Application Preferences</h2>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-              <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                <Coins size={16} /> Base Currency
-              </label>
-              <select 
-                className="input-field w-full appearance-none" 
-                value={baseCurrency} 
-                onChange={e => setBaseCurrency(e.target.value)}
-              >
-                {['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD'].map(c => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-              <p className="text-xs text-gray-500 mt-2">
-                This will be your default currency, but you can override it per job.
-              </p>
-            </div>
-
-            <div>
-              <label className="flex items-center justify-between text-sm font-medium text-gray-400 mb-1.5 h-10">
-                <span className="flex items-center gap-1.5"><Building size={16} /> Company Logos</span>
-                <CustomToggle checked={enableLogos} onChange={setEnableLogos} />
-              </label>
-              <div className="p-3 bg-white/5 rounded-xl border border-white/5 mt-1">
-                <p className="text-xs text-gray-400 leading-relaxed">
-                  Enable this to upload custom company logos when adding or editing job applications.
-                </p>
+              <div className="flex-1 space-y-4 w-full">
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <User size={16} /> Display Name
+                  </label>
+                  <input type="text" className="input-field w-full" value={name} onChange={e => setName(e.target.value)} required />
+                </div>
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Briefcase size={16} /> Professional Title
+                  </label>
+                  <input type="text" className="input-field w-full" value={title} onChange={e => setTitle(e.target.value)} required />
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex justify-end pt-4">
-          <button type="submit" className="btn-primary flex items-center gap-2 px-8 py-3">
-            <Save size={18} />
-            Save Settings
-          </button>
+          {/* Preferences Section */}
+          <div className="glass-panel p-8 space-y-6">
+            <h2 className="text-xl font-heading font-semibold text-white border-b border-white/5 pb-4">Application Preferences</h2>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div>
+                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                  <Coins size={16} /> Base Currency
+                </label>
+                <select 
+                  className="input-field w-full appearance-none" 
+                  value={baseCurrency} 
+                  onChange={e => setBaseCurrency(e.target.value)}
+                >
+                  {['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD'].map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="flex items-center justify-between text-sm font-medium text-gray-400 mb-1.5 h-10">
+                  <span className="flex items-center gap-1.5"><Building size={16} /> Company Logos</span>
+                  <CustomToggle checked={enableLogos} onChange={setEnableLogos} />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-4">
+            <button type="submit" className="btn-primary flex items-center gap-2 px-8 py-3">
+              <Save size={18} />
+              Save Settings
+            </button>
+          </div>
+        </form>
+      )}
+
+      {activeTab === 'operations' && (
+        <div className="space-y-4">
+          {operations.length === 0 ? (
+            <div className="text-gray-500 text-center py-10">No operations found.</div>
+          ) : (
+            operations.map(op => (
+              <div key={op.id} className="glass-panel p-6 flex flex-col md:flex-row justify-between items-center gap-6">
+                <div>
+                  <h3 className="text-xl font-bold text-white mb-1">{op.name}</h3>
+                  <div className="flex gap-4 text-sm text-gray-400">
+                    <span>Created: {new Date(op.created_at).toLocaleDateString()}</span>
+                    <span>Target: {new Date(op.target_date).toLocaleDateString()}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4 w-full md:w-auto">
+                  <select 
+                    value={op.status}
+                    onChange={(e) => handleStatusChange(op, e.target.value)}
+                    className="input-field py-1.5 px-3 text-sm appearance-none min-w-[120px]"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Success">Success</option>
+                    <option value="Failed">Failed</option>
+                    <option value="Paused">Paused</option>
+                    <option value="Postponed">Postponed</option>
+                    <option value="Dropped">Dropped</option>
+                  </select>
+
+                  {op.status !== 'Dropped' && (
+                    <button 
+                      onClick={() => triggerModal(op, 'drop')}
+                      className="px-3 py-1.5 text-orange-400 bg-orange-500/10 hover:bg-orange-500/20 rounded border border-orange-500/20 transition-colors text-sm font-medium flex items-center gap-1.5"
+                    >
+                      <ShieldAlert size={16} /> Drop
+                    </button>
+                  )}
+
+                  <button 
+                    onClick={() => triggerModal(op, 'delete')}
+                    className="px-3 py-1.5 text-red-400 bg-red-500/10 hover:bg-red-500/20 rounded border border-red-500/20 transition-colors text-sm font-medium flex items-center gap-1.5"
+                  >
+                    <Trash2 size={16} /> Delete
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
-      </form>
+      )}
+
+      {selectedOp && (
+        <MotivationDeleteModal 
+          operation={selectedOp} 
+          mode={modalMode}
+          isOpen={isDeleteModalOpen} 
+          onClose={() => {
+            setIsDeleteModalOpen(false);
+            setTimeout(() => setSelectedOp(null), 300); // clear after animation
+          }} 
+        />
+      )}
+
     </motion.div>
   );
 }

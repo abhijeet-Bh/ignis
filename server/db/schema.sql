@@ -13,10 +13,19 @@ CREATE TABLE IF NOT EXISTS jobs (
   priority    TEXT DEFAULT 'Medium',     -- Low | Medium | High
   currency    TEXT DEFAULT 'USD',
   company_logo TEXT,
+  operation_id INTEGER DEFAULT 1,
   applied_at  TEXT,
   deadline    TEXT,
   created_at  TEXT DEFAULT (datetime('now')),
   updated_at  TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS operations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  target_date TEXT,
+  status TEXT DEFAULT 'Active',
+  created_at TEXT DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS user_settings (
@@ -25,5 +34,6 @@ CREATE TABLE IF NOT EXISTS user_settings (
   title TEXT DEFAULT 'Software Engineer',
   profile_picture TEXT,
   base_currency TEXT DEFAULT 'USD',
-  enable_company_logos BOOLEAN DEFAULT 0
+  enable_company_logos BOOLEAN DEFAULT 0,
+  onboarding_completed BOOLEAN DEFAULT 0
 );

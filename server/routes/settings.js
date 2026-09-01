@@ -27,8 +27,8 @@ router.get('/', (req, res, next) => {
     // Create default if none exists
     if (!settings) {
       db.prepare(`
-        INSERT INTO user_settings (id, name, title, base_currency, enable_company_logos) 
-        VALUES (1, 'Agent', 'Software Engineer', 'USD', 0)
+        INSERT INTO user_settings (id, name, title, base_currency, enable_company_logos, onboarding_completed) 
+        VALUES (1, 'Agent', 'Software Engineer', 'USD', 0, 0)
       `).run();
       settings = db.prepare('SELECT * FROM user_settings WHERE id = 1').get();
     }
@@ -42,13 +42,13 @@ router.get('/', (req, res, next) => {
 // PUT /api/settings - Update settings
 router.put('/', upload.single('profile_picture'), (req, res, next) => {
   try {
-    const { name, title, base_currency, enable_company_logos } = req.body;
-    let updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ? WHERE id = 1';
-    let params = [name, title, base_currency, enable_company_logos === 'true' || enable_company_logos === true ? 1 : 0];
+    const { name, title, base_currency, enable_company_logos, onboarding_completed } = req.body;
+    let updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ? WHERE id = 1';
+    let params = [name, title, base_currency, enable_company_logos === 'true' || enable_company_logos === true ? 1 : 0, onboarding_completed === 'true' || onboarding_completed === true ? 1 : 0];
 
     // If a new file was uploaded, update the picture path
     if (req.file) {
-      updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, profile_picture = ? WHERE id = 1';
+      updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ?, profile_picture = ? WHERE id = 1';
       params.push(`/uploads/${req.file.filename}`);
     }
 

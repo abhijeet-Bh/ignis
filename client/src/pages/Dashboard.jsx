@@ -1,17 +1,23 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import useJobStore from '../store/useJobStore';
+import useOperationStore from '../store/useOperationStore';
 import { StatusDonut, ApplicationFunnel } from '../components/charts/DashboardCharts';
-import { Briefcase, Send, Users, Award, TrendingUp } from 'lucide-react';
+import { Briefcase, Send, Users, Award, Target, CalendarDays } from 'lucide-react';
 
 export default function Dashboard() {
   const { stats, fetchStats, jobs, fetchJobs, isLoading } = useJobStore();
+  const { operations, activeOperationId } = useOperationStore();
+
+  const activeOp = operations.find(o => o.id === activeOperationId);
 
   useEffect(() => {
-    fetchStats();
-    fetchJobs(); // Fetch recent jobs for activity feed
-  }, [fetchStats, fetchJobs]);
+    if (activeOperationId) {
+      fetchStats(activeOperationId);
+      fetchJobs(activeOperationId);
+    }
+  }, [fetchStats, fetchJobs, activeOperationId]);
 
   const StatCard = ({ title, value, icon: Icon, color, delay }) => (
     <motion.div
@@ -40,10 +46,29 @@ export default function Dashboard() {
   const activeInterviews = getCount('Interview');
   const offers = getCount('Offer') + getCount('Accepted');
   
-  // Calculate response rate (anything past 'Applied' / Total non-wishlist)
   const nonWishlist = totalApplications - getCount('Wishlist');
-  const responded = nonWishlist - getCount('Applied');
-  const responseRate = nonWishlist > 0 ? Math.round((responded / nonWishlist) * 100) : 0;
+
+  // Days left calculation
+  const getDaysLeft = () => {
+    if (!activeOp?.target_date) return null;
+    const target = new Date(activeOp.target_date);
+    const now = new Date();
+    const diffTime = target - now;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  };
+
+  const daysLeft = getDaysLeft();
+
+  if (!activeOp) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
+        <Target size={48} className="text-gray-600" />
+        <h2 className="text-2xl font-bold text-white">No Active Operation</h2>
+        <p className="text-gray-400">Select or create an operation from the sidebar.</p>
+      </div>
+    );
+  }
 
   return (
     <motion.div
@@ -52,9 +77,34 @@ export default function Dashboard() {
       exit={{ opacity: 0, y: -20 }}
       className="space-y-6"
     >
-      <header className="mb-8">
-        <h1 className="text-3xl font-heading font-bold text-white mb-2">Dashboard</h1>
-        <p className="text-gray-400">Overview of your Operation Dualis mission progress.</p>
+      <header className="mb-8 flex justify-between items-start">
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-heading font-bold text-white">{activeOp.name}</h1>
+            <span className={`text-xs font-bold uppercase tracking-wider px-2 py-1 rounded border ${
+                activeOp.status === 'Success' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
+                activeOp.status === 'Failed' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
+                activeOp.status === 'Paused' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
+                activeOp.status === 'Dropped' ? 'bg-gray-500/10 text-gray-400 border-gray-500/20' :
+                'bg-blue-500/10 text-blue-400 border-blue-500/20'
+              }`}
+            >
+              {activeOp.status}
+            </span>
+          </div>
+          
+          <div className="flex items-center gap-4 text-gray-400">
+            {daysLeft !== null && (
+              <div className="flex items-center gap-1.5 bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">
+                <CalendarDays size={14} className={daysLeft < 7 ? 'text-red-400' : 'text-accent-blue'} />
+                <span className={`font-medium ${daysLeft < 7 ? 'text-red-400' : 'text-white'}`}>
+                  {daysLeft > 0 ? `${daysLeft} Days Left` : daysLeft === 0 ? 'Target Date is Today' : `${Math.abs(daysLeft)} Days Past Due`}
+                </span>
+              </div>
+            )}
+            <span className="text-sm">Created {new Date(activeOp.created_at).toLocaleDateString()}</span>
+          </div>
+        </div>
       </header>
 
       {/* Stats Row */}
@@ -98,16 +148,20 @@ export default function Dashboard() {
       >
         <div className="flex justify-between items-center mb-6">
           <h3 className="text-lg font-heading font-semibold text-white">Recent Activity</h3>
-          <Link to="/jobs" className="text-sm text-accent-blue hover:text-white transition-colors">View All</Link>
+          <Link to="/jobs" className="text-sm text-accent-blue hover:text-white transition-colors">View All Tracker</Link>
         </div>
         
         <div className="space-y-4">
           {jobs.slice(0, 5).map(job => (
             <div key={job.id} className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-gray-700 to-gray-600 flex items-center justify-center text-white font-bold">
-                  {job.company.charAt(0).toUpperCase()}
-                </div>
+                {job.company_logo ? (
+                  <img src={`http://localhost:3001${job.company_logo}`} alt="Logo" className="w-10 h-10 rounded-lg object-cover shadow-sm bg-white/5 border border-white/10" />
+                ) : (
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-gray-700 to-gray-600 flex items-center justify-center text-white font-bold">
+                    {job.company.charAt(0).toUpperCase()}
+                  </div>
+                )}
                 <div>
                   <h4 className="text-white font-medium">{job.role}</h4>
                   <p className="text-gray-400 text-sm">{job.company}</p>
@@ -124,10 +178,11 @@ export default function Dashboard() {
             </div>
           ))}
           {jobs.length === 0 && !isLoading && (
-            <p className="text-gray-500 text-center py-4">No recent activity.</p>
+            <p className="text-gray-500 text-center py-4">No activity in this operation yet.</p>
           )}
         </div>
       </motion.div>
+
     </motion.div>
   );
 }

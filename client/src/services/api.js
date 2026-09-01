@@ -27,4 +27,12 @@ export const settingsApi = {
   }).then(res => res.data)
 };
 
+export const operationsApi = {
+  getAll: () => api.get('/operations').then(res => res.data),
+  getById: (id) => api.get(`/operations/${id}`).then(res => res.data),
+  create: (data) => api.post('/operations', data).then(res => res.data),
+  update: (id, data) => api.put(`/operations/${id}`, data).then(res => res.data),
+  delete: (id) => api.delete(`/operations/${id}`).then(res => res.data)
+};
+
 export default api;

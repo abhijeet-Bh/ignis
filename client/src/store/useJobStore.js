@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { jobsApi } from '../services/api';
+import useOperationStore from './useOperationStore';
 
 const useJobStore = create((set, get) => ({
   jobs: [],
@@ -16,25 +17,20 @@ const useJobStore = create((set, get) => ({
     filters: { ...state.filters, ...filters } 
   })),
 
-  fetchJobs: async () => {
-    set({ isLoading: true, error: null });
+  fetchJobs: async (operationId) => {
+    set({ isLoading: true });
     try {
-      const { filters } = get();
-      const params = {};
-      if (filters.status) params.status = filters.status;
-      if (filters.priority) params.priority = filters.priority;
-      if (filters.search) params.search = filters.search;
-      
-      const jobs = await jobsApi.getAll(params);
-      set({ jobs, isLoading: false });
+      const data = await jobsApi.getAll({ operation_id: operationId });
+      set({ jobs: data, isLoading: false });
     } catch (error) {
-      set({ error: error.message, isLoading: false });
+      console.error("Failed to fetch jobs", error);
+      set({ isLoading: false });
     }
   },
 
-  fetchStats: async () => {
+  fetchStats: async (operationId) => {
     try {
-      const stats = await jobsApi.getStats();
+      const stats = await jobsApi.getStats(operationId ? { operation_id: operationId } : undefined);
       set({ stats });
     } catch (error) {
       console.error("Failed to fetch stats", error);
@@ -45,7 +41,7 @@ const useJobStore = create((set, get) => ({
     try {
       const newJob = await jobsApi.create(jobData);
       set((state) => ({ jobs: [newJob, ...state.jobs] }));
-      get().fetchStats();
+      get().fetchStats(useOperationStore.getState().activeOperationId);
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
@@ -58,7 +54,7 @@ const useJobStore = create((set, get) => ({
       set((state) => ({
         jobs: state.jobs.map(job => job.id === id ? updatedJob : job)
       }));
-      get().fetchStats();
+      get().fetchStats(useOperationStore.getState().activeOperationId);
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
@@ -71,7 +67,7 @@ const useJobStore = create((set, get) => ({
       set((state) => ({
         jobs: state.jobs.filter(job => job.id !== id)
       }));
-      get().fetchStats();
+      get().fetchStats(useOperationStore.getState().activeOperationId);
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };

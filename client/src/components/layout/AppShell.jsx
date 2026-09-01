@@ -1,19 +1,29 @@
 import { Outlet } from 'react-router-dom';
 import { useEffect } from 'react';
 import useSettingsStore from '../../store/useSettingsStore';
+import useOperationStore from '../../store/useOperationStore';
 import Sidebar from './Sidebar';
+import OnboardingFlow from '../onboarding/OnboardingFlow';
 
 export default function AppShell() {
-  const { fetchSettings } = useSettingsStore();
+  const { settings, fetchSettings, isLoading: loadingSettings } = useSettingsStore();
+  const { fetchOperations } = useOperationStore();
 
   useEffect(() => {
     fetchSettings();
-  }, [fetchSettings]);
+    fetchOperations();
+  }, [fetchSettings, fetchOperations]);
+
+  if (loadingSettings) {
+    return <div className="min-h-screen bg-base flex items-center justify-center text-white">Loading...</div>;
+  }
 
   return (
     <div className="flex min-h-screen bg-base text-gray-100">
+      {settings && settings.onboarding_completed === 0 && <OnboardingFlow />}
+      
       <Sidebar />
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-x-hidden">
         <div className="max-w-7xl mx-auto p-8 h-full">
           <Outlet />
         </div>

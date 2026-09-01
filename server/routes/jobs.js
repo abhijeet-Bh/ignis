@@ -31,13 +31,18 @@ const parseFormData = (body) => {
   };
 };
 
-// GET /api/jobs - List all jobs
+// GET /api/jobs - List all jobs (filter by operation_id)
 router.get('/', (req, res, next) => {
   try {
-    const { status, priority, type, search } = req.query;
+    const { status, priority, type, search, operation_id } = req.query;
     
     let query = 'SELECT * FROM jobs WHERE 1=1';
     const params = [];
+
+    if (operation_id) {
+      query += ' AND operation_id = ?';
+      params.push(operation_id);
+    }
 
     if (status) {
       query += ' AND status = ?';
@@ -68,11 +73,18 @@ router.get('/', (req, res, next) => {
 // GET /api/jobs/stats - Get aggregate stats
 router.get('/stats', (req, res, next) => {
   try {
-    const byStatus = db.prepare('SELECT status, COUNT(*) as count FROM jobs GROUP BY status').all();
-    const byPriority = db.prepare('SELECT priority, COUNT(*) as count FROM jobs GROUP BY priority').all();
-    
-    // Total jobs
-    const totalRow = db.prepare('SELECT COUNT(*) as count FROM jobs').get();
+    const { operation_id } = req.query;
+    let byStatus, byPriority, totalRow;
+
+    if (operation_id) {
+      byStatus = db.prepare('SELECT status, COUNT(*) as count FROM jobs WHERE operation_id = ? GROUP BY status').all(operation_id);
+      byPriority = db.prepare('SELECT priority, COUNT(*) as count FROM jobs WHERE operation_id = ? GROUP BY priority').all(operation_id);
+      totalRow = db.prepare('SELECT COUNT(*) as count FROM jobs WHERE operation_id = ?').get(operation_id);
+    } else {
+      byStatus = db.prepare('SELECT status, COUNT(*) as count FROM jobs GROUP BY status').all();
+      byPriority = db.prepare('SELECT priority, COUNT(*) as count FROM jobs GROUP BY priority').all();
+      totalRow = db.prepare('SELECT COUNT(*) as count FROM jobs').get();
+    }
     
     res.json({
       total: totalRow.count,
@@ -101,17 +113,17 @@ router.get('/:id', (req, res, next) => {
 router.post('/', upload.single('company_logo'), (req, res, next) => {
   try {
     const parsedBody = parseFormData(req.body);
-    const { company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, url, notes, priority, applied_at, deadline } = parsedBody;
+    const { company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, url, notes, priority, applied_at, deadline, operation_id } = parsedBody;
     
     const company_logo = req.file ? `/uploads/${req.file.filename}` : null;
 
     const stmt = db.prepare(`
-      INSERT INTO jobs (company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, company_logo, url, notes, priority, applied_at, deadline)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO jobs (company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, company_logo, url, notes, priority, applied_at, deadline, operation_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
     const info = stmt.run(
-      company, role, status || 'Wishlist', location, job_type, salary_min, salary_max, salary_type || 'Range', currency || 'USD', company_logo, url, notes, priority || 'Medium', applied_at, deadline
+      company, role, status || 'Wishlist', location, job_type, salary_min, salary_max, salary_type || 'Range', currency || 'USD', company_logo, url, notes, priority || 'Medium', applied_at, deadline, operation_id || 1
     );
     
     const newJob = db.prepare('SELECT * FROM jobs WHERE id = ?').get(info.lastInsertRowid);
@@ -136,7 +148,7 @@ router.put('/:id', upload.single('company_logo'), (req, res, next) => {
     const updates = [];
     const params = [];
     
-    const fields = ['company', 'role', 'status', 'location', 'job_type', 'salary_min', 'salary_max', 'salary_type', 'currency', 'url', 'notes', 'priority', 'applied_at', 'deadline'];
+    const fields = ['company', 'role', 'status', 'location', 'job_type', 'salary_min', 'salary_max', 'salary_type', 'currency', 'url', 'notes', 'priority', 'applied_at', 'deadline', 'operation_id'];
     
     for (const field of fields) {
       if (parsedBody[field] !== undefined) {

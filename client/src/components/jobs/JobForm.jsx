@@ -5,6 +5,8 @@ import {
   Link as LinkIcon, AlignLeft, Target, AlertCircle, Clock, Image as ImageIcon 
 } from 'lucide-react';
 import useSettingsStore from '../../../src/store/useSettingsStore';
+import useOperationStore from '../../../src/store/useOperationStore';
+import Datepicker from "react-tailwindcss-datepicker";
 
 const CustomSwitch = ({ checked, onChange, label }) => (
   <button 
@@ -26,6 +28,7 @@ const CustomSwitch = ({ checked, onChange, label }) => (
 
 export default function JobForm({ job, isOpen, onClose, onSubmit }) {
   const { settings } = useSettingsStore();
+  const { operations, activeOperationId } = useOperationStore();
   const fileInputRef = useRef(null);
   
   const [formData, setFormData] = useState({
@@ -42,7 +45,8 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
     notes: '',
     priority: 'Medium',
     applied_at: '',
-    deadline: ''
+    deadline: '',
+    operation_id: ''
   });
 
   const [logoFile, setLogoFile] = useState(null);
@@ -57,18 +61,19 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
           salary_max: job.salary_max || '',
           salary_type: job.salary_type || 'Range',
           currency: job.currency || settings?.base_currency || 'USD',
+          operation_id: job.operation_id || ''
         });
         setLogoPreview(job.company_logo ? `http://localhost:3001${job.company_logo}` : null);
       } else {
         setFormData({
           company: '', role: '', status: 'Wishlist', location: '', job_type: 'Hybrid',
-          salary_min: '', salary_max: '', salary_type: 'Range', currency: settings?.base_currency || 'USD', url: '', notes: '', priority: 'Medium', applied_at: '', deadline: ''
+          salary_min: '', salary_max: '', salary_type: 'Range', currency: settings?.base_currency || 'USD', url: '', notes: '', priority: 'Medium', applied_at: '', deadline: '', operation_id: activeOperationId || ''
         });
         setLogoPreview(null);
       }
       setLogoFile(null);
     }
-  }, [job, isOpen, settings]);
+  }, [job, isOpen, settings, activeOperationId]);
 
   if (!isOpen) return null;
 
@@ -292,28 +297,60 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
                 <div className="flex flex-col">
                   <div className="flex items-center h-6 mb-1.5">
                     <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400">
+                      <Target size={16} /> Operation
+                    </label>
+                  </div>
+                  <select 
+                    className="input-field w-full appearance-none"
+                    value={formData.operation_id || ''} 
+                    onChange={e => setFormData({...formData, operation_id: e.target.value})}
+                  >
+                    <option value="" disabled>Select Operation</option>
+                    {operations.map(op => (
+                      <option key={op.id} value={op.id}>{op.name}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div className="flex flex-col relative z-20">
+                  <div className="flex items-center h-6 mb-1.5">
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400">
                       <Calendar size={16} /> Applied Date
                     </label>
                   </div>
-                  <input type="date" className="input-field w-full"
-                    value={formData.applied_at} onChange={e => setFormData({...formData, applied_at: e.target.value})} />
+                  <Datepicker 
+                    useRange={false} 
+                    asSingle={true} 
+                    value={{ startDate: formData.applied_at, endDate: formData.applied_at }} 
+                    onChange={val => setFormData({...formData, applied_at: val?.startDate || ''})}
+                    inputClassName="input-field w-full"
+                    displayFormat="DD/MM/YYYY"
+                    primaryColor="blue"
+                  />
                 </div>
-                
-                <div className="flex flex-col">
-                  <div className="flex justify-between items-center h-6 mb-1.5">
-                    <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400" title="Company's deadline or your personal mental deadline">
-                      <Clock size={16} /> Deadline
-                    </label>
-                    <CustomSwitch 
-                      checked={formData.deadline === ''}
-                      onChange={(checked) => setFormData({...formData, deadline: checked ? '' : new Date().toISOString().split('T')[0]})}
-                      label="Unknown"
-                    />
-                  </div>
-                  <input type="date" className="input-field w-full disabled:opacity-50 disabled:cursor-not-allowed"
-                    disabled={formData.deadline === ''}
-                    value={formData.deadline} onChange={e => setFormData({...formData, deadline: e.target.value})} />
+              </div>
+
+              <div className="relative z-10">
+                <div className="flex justify-between items-center h-6 mb-1.5">
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400" title="Company's deadline or your personal mental deadline">
+                    <Clock size={16} /> Deadline
+                  </label>
+                  <CustomSwitch 
+                    checked={formData.deadline === ''}
+                    onChange={(checked) => setFormData({...formData, deadline: checked ? '' : new Date().toISOString().split('T')[0]})}
+                    label="Unknown"
+                  />
                 </div>
+                <Datepicker 
+                  useRange={false} 
+                  asSingle={true} 
+                  value={{ startDate: formData.deadline, endDate: formData.deadline }} 
+                  onChange={val => setFormData({...formData, deadline: val?.startDate || ''})}
+                  inputClassName="input-field w-full disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={formData.deadline === ''}
+                  displayFormat="DD/MM/YYYY"
+                  primaryColor="blue"
+                />
               </div>
             </div>
 
