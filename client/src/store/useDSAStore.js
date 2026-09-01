@@ -38,7 +38,8 @@ const useDSAStore = create((set, get) => ({
 
   addEntry: async (entryData) => {
     try {
-      const { data } = await axios.post(API, entryData);
+      const config = entryData instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {};
+      const { data } = await axios.post(API, entryData, config);
       set(state => ({ entries: [data, ...state.entries] }));
       return { success: true, entry: data };
     } catch (err) {
@@ -49,7 +50,8 @@ const useDSAStore = create((set, get) => ({
 
   updateEntry: async (id, entryData) => {
     try {
-      const { data } = await axios.put(`${API}/${id}`, entryData);
+      const config = entryData instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {};
+      const { data } = await axios.put(`${API}/${id}`, entryData, config);
       set(state => ({
         entries: state.entries.map(e => e.id === id ? data : e)
       }));

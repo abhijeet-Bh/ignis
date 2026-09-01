@@ -47,6 +47,10 @@ CREATE TABLE IF NOT EXISTS dsa_entries (
   resource_type    TEXT,                       -- Article | Video | Course | Book | Podcast (Learning only)
   notes            TEXT,
   key_learnings    TEXT,                       -- markdown field for key takeaways
+  video_url        TEXT,
+  problem_description TEXT,
+  test_cases       TEXT,
+  solution_pic     TEXT,
   solved_at        TEXT,
   operation_id     INTEGER,
   created_at       TEXT DEFAULT (datetime('now'))

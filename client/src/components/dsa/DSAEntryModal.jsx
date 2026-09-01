@@ -5,7 +5,8 @@ import remarkGfm from 'remark-gfm';
 import {
   X, ExternalLink, Edit2, Star, Clock, Code2, Globe,
   Layers, BookOpen, Tag, Lightbulb, AlignLeft, Calendar,
-  Target, Users, CheckCircle2, AlertCircle, RefreshCw
+  Target, Users, CheckCircle2, AlertCircle, RefreshCw,
+  Video, FileText, CheckSquare, Image as ImageIcon
 } from 'lucide-react';
 
 // ─── Shared style maps (same as cards) ────────────────────────────────────────
@@ -41,6 +42,14 @@ const TAB_META = {
   SystemDesign: { icon: Layers,   color: 'text-purple-400',  gradient: 'from-purple-500 to-indigo-600' },
   Learning:     { icon: BookOpen, color: 'text-emerald-400', gradient: 'from-emerald-500 to-teal-500'  },
 };
+
+// ─── Utils ────────────────────────────────────────────────────────────────────
+
+function getYouTubeID(url) {
+  if (!url) return null;
+  const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+  return match ? match[1] : null;
+}
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -107,6 +116,7 @@ export default function DSAEntryModal({ entry, isOpen, onClose, onEdit }) {
   const diff = DIFFICULTY_STYLES[entry.difficulty];
   const statusMeta = STATUS_META[entry.status] || {};
   const StatusIcon = statusMeta.icon || CheckCircle2;
+  const ytId = getYouTubeID(entry.video_url);
 
   const formatDate = (d) => {
     if (!d) return null;
@@ -204,6 +214,41 @@ export default function DSAEntryModal({ entry, isOpen, onClose, onEdit }) {
                 {/* ── Left: main content (2/3 width) ─────────── */}
                 <div className="col-span-2 space-y-8">
 
+                  {/* Problem Description */}
+                  {entry.problem_description && (
+                    <Section icon={FileText} title={entry.type === 'DSA' ? 'Problem Description' : 'Requirements'} accent="text-gray-300">
+                      <div className="bg-white/5 rounded-2xl border border-white/10 p-5">
+                        <MarkdownBlock content={entry.problem_description} />
+                      </div>
+                    </Section>
+                  )}
+
+                  {/* YouTube Embed */}
+                  {entry.video_url && ytId && (
+                    <Section icon={Video} title="Video Reference" accent="text-rose-400">
+                      <iframe
+                        src={`https://www.youtube.com/embed/${ytId}`}
+                        title="YouTube video player"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        className="w-full aspect-video rounded-2xl border border-white/10 shadow-lg"
+                      />
+                    </Section>
+                  )}
+
+                  {/* Solution Picture */}
+                  {entry.solution_pic && (
+                    <Section icon={ImageIcon} title="Solution Diagram" accent="text-indigo-400">
+                      <div className="bg-black/30 rounded-2xl border border-white/10 overflow-hidden flex justify-center">
+                        <img 
+                          src={`http://localhost:3001${entry.solution_pic}`} 
+                          alt="Solution Diagram" 
+                          className="max-w-full rounded-2xl"
+                        />
+                      </div>
+                    </Section>
+                  )}
+
                   {/* Approach / Notes */}
                   {(entry.approach || entry.notes) && (
                     <Section icon={AlignLeft} title={entry.type === 'DSA' ? 'Approach & Notes' : 'Notes'} accent="text-blue-400">
@@ -222,8 +267,17 @@ export default function DSAEntryModal({ entry, isOpen, onClose, onEdit }) {
                     </Section>
                   )}
 
+                  {/* Test Cases */}
+                  {entry.test_cases && (
+                    <Section icon={CheckSquare} title="Test Cases" accent="text-emerald-400">
+                      <div className="bg-emerald-500/5 rounded-2xl border border-emerald-500/15 p-4">
+                        <MarkdownBlock content={entry.test_cases} />
+                      </div>
+                    </Section>
+                  )}
+
                   {/* Fallback if no content */}
-                  {!entry.approach && !entry.notes && !entry.key_learnings && (
+                  {!entry.approach && !entry.notes && !entry.key_learnings && !entry.problem_description && !entry.video_url && !entry.solution_pic && !entry.test_cases && (
                     <div className="flex flex-col items-center justify-center py-16 text-center">
                       <Lightbulb size={36} className="text-gray-700 mb-3" />
                       <p className="text-gray-500 text-sm">No notes or learnings recorded yet.</p>
@@ -245,9 +299,9 @@ export default function DSAEntryModal({ entry, isOpen, onClose, onEdit }) {
                     <Section icon={Tag} title="Categories" accent="text-purple-400">
                       <div className="flex flex-wrap gap-2">
                         {entry.category.map((cat, i) => (
-                          <span key={cat} className={`px-2.5 py-1 rounded-lg border text-xs font-semibold ${CATEGORY_COLORS[i % CATEGORY_COLORS.length]}`}>
-                            {cat}
-                          </span>
+                           <span key={cat} className={`px-2.5 py-1 rounded-lg border text-xs font-semibold ${CATEGORY_COLORS[i % CATEGORY_COLORS.length]}`}>
+                             {cat}
+                           </span>
                         ))}
                       </div>
                     </Section>
@@ -286,6 +340,14 @@ export default function DSAEntryModal({ entry, isOpen, onClose, onEdit }) {
                         <div className="flex items-center gap-2.5 text-sm">
                           <Globe size={14} className="text-gray-500 flex-shrink-0" />
                           <span className="text-gray-300">{entry.platform}</span>
+                        </div>
+                      )}
+                      {entry.video_url && !ytId && (
+                        <div className="flex items-center gap-2.5 text-sm">
+                          <Video size={14} className="text-gray-500 flex-shrink-0" />
+                          <a href={entry.video_url} target="_blank" rel="noreferrer" className="text-accent-blue hover:underline truncate">
+                            {entry.video_url}
+                          </a>
                         </div>
                       )}
                     </div>

@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, Code2, Layers, BookOpen, Star, Link as LinkIcon, 
-  AlignLeft, Calendar, Target, Lightbulb, Eye, Edit3
+  AlignLeft, Calendar, Target, Lightbulb, Eye, Edit3,
+  Video, FileText, CheckSquare, Image as ImageIcon, UploadCloud
 } from 'lucide-react';
 import Datepicker from 'react-tailwindcss-datepicker';
 import ReactMarkdown from 'react-markdown';
@@ -91,7 +92,7 @@ function TagPicker({ options, selected, onChange }) {
 
 // ─── Markdown Editor with toggle ─────────────────────────────────────────────
 
-function MarkdownField({ label, value, onChange, placeholder, icon: Icon }) {
+function MarkdownField({ label, value, onChange, placeholder, icon: Icon, heightClass = 'h-28' }) {
   const [isPreview, setIsPreview] = useState(false);
 
   return (
@@ -114,13 +115,13 @@ function MarkdownField({ label, value, onChange, placeholder, icon: Icon }) {
       </div>
 
       {isPreview ? (
-        <div className="min-h-[7rem] p-3 bg-elevated border border-white/10 rounded-xl text-sm text-gray-200 leading-relaxed overflow-y-auto prose prose-invert prose-sm max-w-none
+        <div className={`min-h-[7rem] p-3 bg-elevated border border-white/10 rounded-xl text-sm text-gray-200 leading-relaxed overflow-y-auto prose prose-invert prose-sm max-w-none
           prose-headings:text-white prose-headings:font-semibold 
           prose-code:bg-white/10 prose-code:text-emerald-300 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:font-mono
           prose-pre:bg-black/40 prose-pre:border prose-pre:border-white/10 prose-pre:rounded-xl prose-pre:text-xs
           prose-strong:text-white prose-a:text-accent-blue prose-li:text-gray-300
           prose-blockquote:border-accent-blue/40 prose-blockquote:text-gray-400
-          prose-table:w-full prose-table:border-collapse prose-th:border-b prose-th:border-white/10 prose-th:p-1 prose-td:border-b prose-td:border-white/5 prose-td:p-1">
+          prose-table:w-full prose-table:border-collapse prose-th:border-b prose-th:border-white/10 prose-th:p-1 prose-td:border-b prose-td:border-white/5 prose-td:p-1 ${heightClass}`}>
           {value ? (
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{value}</ReactMarkdown>
           ) : (
@@ -129,7 +130,7 @@ function MarkdownField({ label, value, onChange, placeholder, icon: Icon }) {
         </div>
       ) : (
         <textarea
-          className="input-field w-full h-28 resize-none text-sm font-mono leading-relaxed"
+          className={`input-field w-full resize-y text-sm font-mono leading-relaxed ${heightClass}`}
           placeholder={placeholder}
           value={value}
           onChange={e => onChange(e.target.value)}
@@ -141,14 +142,18 @@ function MarkdownField({ label, value, onChange, placeholder, icon: Icon }) {
 
 // ─── Defaults ─────────────────────────────────────────────────────────────────
 
-const DEFAULT_DSA = { title: '', platform: 'LeetCode', difficulty: 'Medium', category: [], status: 'Solved', approach: '', key_learnings: '', time_complexity: '', space_complexity: '', url: '', rating: 3, solved_at: '', operation_id: '' };
-const DEFAULT_SD  = { title: '', category: [], status: 'Studied', notes: '', key_learnings: '', url: '', solved_at: '', operation_id: '' };
-const DEFAULT_LRN = { title: '', resource_type: 'Article', category: [], status: 'To Read', notes: '', key_learnings: '', url: '', rating: 3, solved_at: '', operation_id: '' };
+const DEFAULT_DSA = { title: '', platform: 'LeetCode', difficulty: 'Medium', category: [], status: 'Solved', approach: '', key_learnings: '', time_complexity: '', space_complexity: '', url: '', video_url: '', problem_description: '', test_cases: '', rating: 3, solved_at: '', operation_id: '' };
+const DEFAULT_SD  = { title: '', category: [], status: 'Studied', notes: '', key_learnings: '', url: '', video_url: '', problem_description: '', solved_at: '', operation_id: '' };
+const DEFAULT_LRN = { title: '', resource_type: 'Article', category: [], status: 'To Read', notes: '', key_learnings: '', url: '', video_url: '', rating: 3, solved_at: '', operation_id: '' };
 
 // ─── Main Form ────────────────────────────────────────────────────────────────
 
 export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab }) {
   const { operations, activeOperationId } = useOperationStore();
+  const fileInputRef = useRef(null);
+  
+  const [solutionPicFile, setSolutionPicFile] = useState(null);
+  const [solutionPicPreview, setSolutionPicPreview] = useState(null);
 
   const getDefault = () => {
     if (activeTab === 'DSA')          return { ...DEFAULT_DSA, operation_id: activeOperationId || '' };
@@ -176,11 +181,17 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
           category: Array.isArray(entry.category) ? entry.category : [],
           solved_at: entry.solved_at || '',
           key_learnings: entry.key_learnings || '',
+          video_url: entry.video_url || '',
+          problem_description: entry.problem_description || '',
+          test_cases: entry.test_cases || '',
           operation_id: entry.operation_id || activeOperationId || ''
         });
+        setSolutionPicPreview(entry.solution_pic ? `http://localhost:3001${entry.solution_pic}` : null);
       } else {
         setForm(getDefault());
+        setSolutionPicPreview(null);
       }
+      setSolutionPicFile(null);
     }
   }, [isOpen, entry, activeTab, activeOperationId]);
 
@@ -190,7 +201,36 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit({ ...form, type: activeTab });
+    
+    // Always use FormData to support potential file uploads
+    if (solutionPicFile || (entry && entry.solution_pic)) {
+      const formData = new FormData();
+      Object.entries(form).forEach(([k, v]) => {
+        if (k === 'category') formData.append(k, JSON.stringify(v));
+        else if (v !== null && v !== undefined) formData.append(k, v);
+      });
+      formData.append('type', activeTab);
+      
+      if (solutionPicFile) {
+        formData.append('solution_pic', solutionPicFile);
+      } else if (entry && entry.solution_pic) {
+        formData.append('solution_pic', entry.solution_pic); // Pass back existing URL
+      }
+      
+      onSubmit(formData);
+    } else {
+      onSubmit({ ...form, type: activeTab });
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setSolutionPicFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => setSolutionPicPreview(reader.result);
+      reader.readAsDataURL(file);
+    }
   };
 
   const tabConfig = {
@@ -215,7 +255,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
         <motion.div
           initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="relative w-full max-w-md h-full bg-surface border-l border-white/10 shadow-2xl flex flex-col"
+          className="relative w-full max-w-xl h-full bg-surface border-l border-white/10 shadow-2xl flex flex-col"
           onClick={e => e.stopPropagation()}
         >
           {/* Header */}
@@ -230,172 +270,270 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
           </div>
 
           {/* Scrollable body — only this panel scrolls */}
-          <div className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-6 custom-scrollbar">
+          <form id="dsa-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-8 custom-scrollbar">
 
-            {/* Title */}
-            <div>
-              <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                <Target size={15} />
-                {activeTab === 'DSA' ? 'Problem Title' : activeTab === 'SystemDesign' ? 'Topic' : 'Resource Title'} *
-              </label>
-              <input
-                required type="text"
-                className="input-field w-full"
-                placeholder={
-                  activeTab === 'DSA' ? 'e.g. Two Sum' :
-                  activeTab === 'SystemDesign' ? 'e.g. Design Twitter Feed' :
-                  'e.g. Clean Code by Robert Martin'
-                }
-                value={form.title}
-                onChange={e => set('title', e.target.value)}
-              />
-            </div>
-
-            {/* DSA: Platform + Difficulty */}
-            {activeTab === 'DSA' && (
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-1.5">Platform</label>
-                  <select className="input-field w-full appearance-none" value={form.platform} onChange={e => set('platform', e.target.value)}>
-                    {DSA_PLATFORMS.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-1.5">Difficulty</label>
-                  <select className="input-field w-full appearance-none" value={form.difficulty} onChange={e => set('difficulty', e.target.value)}>
-                    {['Easy', 'Medium', 'Hard'].map(d => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* Learning: Resource Type */}
-            {activeTab === 'Learning' && (
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-1.5">Resource Type</label>
-                <select className="input-field w-full appearance-none" value={form.resource_type} onChange={e => set('resource_type', e.target.value)}>
-                  {RESOURCE_TYPES.map(rt => <option key={rt} value={rt}>{rt}</option>)}
-                </select>
-              </div>
-            )}
-
-            {/* Status */}
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-1.5">Status</label>
-              <select className="input-field w-full appearance-none" value={form.status} onChange={e => set('status', e.target.value)}>
-                {activeTab === 'DSA'          && ['Solved', 'Attempted', 'Revisit'].map(s => <option key={s} value={s}>{s}</option>)}
-                {activeTab === 'SystemDesign' && ['Studied', 'InProgress', 'ToReview'].map(s => <option key={s} value={s}>{s}</option>)}
-                {activeTab === 'Learning'     && ['To Read', 'InProgress', 'Completed'].map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </div>
-
-            {/* Category Tags */}
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-1">Categories / Tags</label>
-              <TagPicker
-                options={activeTab === 'DSA' ? DSA_CATEGORIES : activeTab === 'SystemDesign' ? SD_CATEGORIES : LEARNING_TAGS}
-                selected={form.category}
-                onChange={val => set('category', val)}
-              />
-            </div>
-
-            {/* DSA: Complexity */}
-            {activeTab === 'DSA' && (
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                    <Code2 size={14} /> Time Complexity
-                  </label>
-                  <input type="text" className="input-field w-full font-mono text-sm" placeholder="O(n log n)"
-                    value={form.time_complexity} onChange={e => set('time_complexity', e.target.value)} />
-                </div>
-                <div>
-                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                    <Code2 size={14} /> Space Complexity
-                  </label>
-                  <input type="text" className="input-field w-full font-mono text-sm" placeholder="O(n)"
-                    value={form.space_complexity} onChange={e => set('space_complexity', e.target.value)} />
-                </div>
-              </div>
-            )}
-
-            {/* Approach / Notes — plain textarea */}
-            <div>
-              <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                <AlignLeft size={14} /> {activeTab === 'DSA' ? 'Approach & Notes' : 'Notes'}
-              </label>
-              <textarea
-                className="input-field w-full h-24 resize-none text-sm font-mono leading-relaxed"
-                placeholder={activeTab === 'DSA' ? 'Describe your approach, edge cases, key insights...' : 'Key thoughts...'}
-                value={activeTab === 'DSA' ? form.approach : form.notes}
-                onChange={e => set(activeTab === 'DSA' ? 'approach' : 'notes', e.target.value)}
-              />
-            </div>
-
-            {/* ── Key Learnings — Markdown field with toggle ── */}
-            <MarkdownField
-              label="Key Learnings"
-              icon={Lightbulb}
-              value={form.key_learnings}
-              onChange={val => set('key_learnings', val)}
-              placeholder={`Paste LLM output or write your own...\n\n**Key insight:** ...\n- Point 1\n- Point 2\n\n\`\`\`\ncode snippet\n\`\`\``}
-            />
-
-            {/* Rating */}
-            {(activeTab === 'DSA' || activeTab === 'Learning') && (
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2">
-                  {activeTab === 'DSA' ? 'Confidence Level' : 'Usefulness Rating'}
-                </label>
-                <StarPicker value={form.rating} onChange={val => set('rating', val)} />
-              </div>
-            )}
-
-            {/* URL */}
-            <div>
-              <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                <LinkIcon size={14} /> URL
-              </label>
-              <input type="url" className="input-field w-full" placeholder="https://..."
-                value={form.url} onChange={e => set('url', e.target.value)} />
-            </div>
-
-            {/* Date + Operation */}
+            {/* 1. Core Info */}
             <div className="space-y-4">
               <div>
                 <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                  <Calendar size={14} /> {activeTab === 'DSA' ? 'Solved Date' : 'Date'}
+                  <Target size={15} />
+                  {activeTab === 'DSA' ? 'Problem Title' : activeTab === 'SystemDesign' ? 'Topic' : 'Resource Title'} *
                 </label>
-                <Datepicker
-                  useRange={false}
-                  asSingle={true}
-                  value={{ startDate: form.solved_at, endDate: form.solved_at }}
-                  onChange={val => set('solved_at', val?.startDate || '')}
-                  inputClassName="input-field w-full text-sm"
-                  displayFormat="DD/MM/YYYY"
-                  primaryColor="blue"
+                <input
+                  required type="text"
+                  className="input-field w-full"
+                  placeholder={
+                    activeTab === 'DSA' ? 'e.g. Two Sum' :
+                    activeTab === 'SystemDesign' ? 'e.g. Design Twitter Feed' :
+                    'e.g. Clean Code by Robert Martin'
+                  }
+                  value={form.title}
+                  onChange={e => set('title', e.target.value)}
                 />
               </div>
+
+              {/* DSA: Platform + Difficulty */}
+              {activeTab === 'DSA' && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-400 mb-1.5">Platform</label>
+                    <select className="input-field w-full appearance-none" value={form.platform} onChange={e => set('platform', e.target.value)}>
+                      {DSA_PLATFORMS.map(p => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-400 mb-1.5">Difficulty</label>
+                    <select className="input-field w-full appearance-none" value={form.difficulty} onChange={e => set('difficulty', e.target.value)}>
+                      {['Easy', 'Medium', 'Hard'].map(d => <option key={d} value={d}>{d}</option>)}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* Learning: Resource Type */}
+              {activeTab === 'Learning' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-400 mb-1.5">Resource Type</label>
+                  <select className="input-field w-full appearance-none" value={form.resource_type} onChange={e => set('resource_type', e.target.value)}>
+                    {RESOURCE_TYPES.map(rt => <option key={rt} value={rt}>{rt}</option>)}
+                  </select>
+                </div>
+              )}
+
+              {/* Status */}
               <div>
-                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                  <Target size={14} /> Operation
-                </label>
-                <select className="input-field w-full appearance-none" value={form.operation_id}
-                  onChange={e => set('operation_id', e.target.value)}>
-                  <option value="">No Operation</option>
-                  {operations.map(op => (
-                    <option key={op.id} value={op.id}>{op.name}</option>
-                  ))}
+                <label className="block text-sm font-medium text-gray-400 mb-1.5">Status</label>
+                <select className="input-field w-full appearance-none" value={form.status} onChange={e => set('status', e.target.value)}>
+                  {activeTab === 'DSA'          && ['Solved', 'Attempted', 'Revisit'].map(s => <option key={s} value={s}>{s}</option>)}
+                  {activeTab === 'SystemDesign' && ['Studied', 'InProgress', 'ToReview'].map(s => <option key={s} value={s}>{s}</option>)}
+                  {activeTab === 'Learning'     && ['To Read', 'InProgress', 'Completed'].map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
+              </div>
+
+              {/* Category Tags */}
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1">Categories / Tags</label>
+                <TagPicker
+                  options={activeTab === 'DSA' ? DSA_CATEGORIES : activeTab === 'SystemDesign' ? SD_CATEGORIES : LEARNING_TAGS}
+                  selected={form.category}
+                  onChange={val => set('category', val)}
+                />
               </div>
             </div>
 
-          </div>
+            <hr className="border-white/5" />
+
+            {/* 2. Problem Deep Dive (DSA/SD only) */}
+            {(activeTab === 'DSA' || activeTab === 'SystemDesign') && (
+              <div className="space-y-5">
+                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Problem Details</h3>
+                
+                <MarkdownField
+                  label={activeTab === 'DSA' ? 'Problem Description' : 'Requirements'}
+                  icon={FileText}
+                  heightClass="h-32"
+                  value={form.problem_description}
+                  onChange={val => set('problem_description', val)}
+                  placeholder="Paste problem description here..."
+                />
+
+                {activeTab === 'DSA' && (
+                  <MarkdownField
+                    label="Test Cases"
+                    icon={CheckSquare}
+                    heightClass="h-24"
+                    value={form.test_cases}
+                    onChange={val => set('test_cases', val)}
+                    placeholder="Input: ...\nOutput: ..."
+                  />
+                )}
+              </div>
+            )}
+
+            <hr className="border-white/5" />
+
+            {/* 3. Solution & Learnings */}
+            <div className="space-y-5">
+              <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Solution</h3>
+
+              {/* DSA: Complexity */}
+              {activeTab === 'DSA' && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                      <Code2 size={14} /> Time Complexity
+                    </label>
+                    <input type="text" className="input-field w-full font-mono text-sm" placeholder="O(n log n)"
+                      value={form.time_complexity} onChange={e => set('time_complexity', e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                      <Code2 size={14} /> Space Complexity
+                    </label>
+                    <input type="text" className="input-field w-full font-mono text-sm" placeholder="O(n)"
+                      value={form.space_complexity} onChange={e => set('space_complexity', e.target.value)} />
+                  </div>
+                </div>
+              )}
+
+              {/* Approach / Notes */}
+              <div>
+                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                  <AlignLeft size={14} /> {activeTab === 'DSA' ? 'Approach & Notes' : 'Notes'}
+                </label>
+                <textarea
+                  className="input-field w-full h-24 resize-y text-sm font-mono leading-relaxed"
+                  placeholder={activeTab === 'DSA' ? 'Describe your approach, edge cases, key insights...' : 'Key thoughts...'}
+                  value={activeTab === 'DSA' ? form.approach : form.notes}
+                  onChange={e => set(activeTab === 'DSA' ? 'approach' : 'notes', e.target.value)}
+                />
+              </div>
+
+              {/* Key Learnings — Markdown field */}
+              <MarkdownField
+                label="Key Learnings"
+                icon={Lightbulb}
+                heightClass="h-32"
+                value={form.key_learnings}
+                onChange={val => set('key_learnings', val)}
+                placeholder={`Paste LLM output or write your own...\n\n**Key insight:** ...\n- Point 1\n- Point 2`}
+              />
+
+              {/* Solution Picture Upload (DSA/SD only) */}
+              {(activeTab === 'DSA' || activeTab === 'SystemDesign') && (
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <ImageIcon size={14} /> Solution Picture / Diagram
+                  </label>
+                  <div 
+                    onClick={() => fileInputRef.current?.click()}
+                    className="border-2 border-dashed border-white/10 hover:border-white/20 hover:bg-white/5 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition-colors"
+                  >
+                    {solutionPicPreview ? (
+                      <div className="relative w-full max-h-48 overflow-hidden rounded-lg flex justify-center bg-black/40">
+                        <img src={solutionPicPreview} alt="Preview" className="object-contain h-48 max-w-full" />
+                        <button 
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSolutionPicFile(null);
+                            setSolutionPicPreview(null);
+                            if (entry) entry.solution_pic = null; // Clear existing if any
+                            if (fileInputRef.current) fileInputRef.current.value = '';
+                          }}
+                          className="absolute top-2 right-2 p-1.5 bg-black/60 text-white rounded-lg hover:bg-rose-500 transition-colors backdrop-blur-md"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-2 py-4 text-gray-500">
+                        <UploadCloud size={24} />
+                        <span className="text-sm font-medium">Click to upload image</span>
+                        <span className="text-[10px] text-gray-600">PNG, JPG, GIF up to 10MB</span>
+                      </div>
+                    )}
+                    <input 
+                      ref={fileInputRef}
+                      type="file" 
+                      accept="image/*" 
+                      className="hidden" 
+                      onChange={handleFileChange}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <hr className="border-white/5" />
+
+            {/* 4. Links & Meta */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Meta & Links</h3>
+              
+              <div>
+                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                  <LinkIcon size={14} /> Problem URL
+                </label>
+                <input type="url" className="input-field w-full" placeholder="https://..."
+                  value={form.url} onChange={e => set('url', e.target.value)} />
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                  <Video size={14} /> Video URL (YouTube, etc)
+                </label>
+                <input type="url" className="input-field w-full" placeholder="https://youtube.com/watch?v=..."
+                  value={form.video_url} onChange={e => set('video_url', e.target.value)} />
+              </div>
+
+              {/* Rating */}
+              {(activeTab === 'DSA' || activeTab === 'Learning') && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-400 mb-2">
+                    {activeTab === 'DSA' ? 'Confidence Level' : 'Usefulness Rating'}
+                  </label>
+                  <StarPicker value={form.rating} onChange={val => set('rating', val)} />
+                </div>
+              )}
+
+              {/* Date + Operation */}
+              <div className="space-y-4 pt-2">
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Calendar size={14} /> {activeTab === 'DSA' ? 'Solved Date' : 'Date'}
+                  </label>
+                  <Datepicker
+                    useRange={false}
+                    asSingle={true}
+                    value={{ startDate: form.solved_at, endDate: form.solved_at }}
+                    onChange={val => set('solved_at', val?.startDate || '')}
+                    inputClassName="input-field w-full text-sm"
+                    displayFormat="DD/MM/YYYY"
+                    primaryColor="blue"
+                  />
+                </div>
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Target size={14} /> Operation
+                  </label>
+                  <select className="input-field w-full appearance-none" value={form.operation_id}
+                    onChange={e => set('operation_id', e.target.value)}>
+                    <option value="">No Operation</option>
+                    {operations.map(op => (
+                      <option key={op.id} value={op.id}>{op.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+          </form>
 
           {/* Footer */}
           <div className="p-6 border-t border-white/5 bg-white/5 flex gap-4 flex-shrink-0">
             <button type="button" onClick={onClose} className="btn-secondary flex-1">Cancel</button>
-            <button type="submit" onClick={handleSubmit} className="btn-primary flex-1">
+            <button type="submit" form="dsa-form" className="btn-primary flex-1">
               {entry ? 'Save Changes' : 'Add Entry'}
             </button>
           </div>

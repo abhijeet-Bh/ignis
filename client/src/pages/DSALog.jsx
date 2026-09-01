@@ -4,9 +4,7 @@ import { Code2, Layers, BookOpen, Plus, Search, Filter, Flame, Trophy, Calendar,
 import toast from 'react-hot-toast';
 import useDSAStore from '../store/useDSAStore';
 import useOperationStore from '../store/useOperationStore';
-import DSACard from '../components/dsa/DSACard';
-import SystemDesignCard from '../components/dsa/SystemDesignCard';
-import LearningCard from '../components/dsa/LearningCard';
+import DSATable from '../components/dsa/DSATable';
 import DSAForm from '../components/dsa/DSAForm';
 import DSAEntryModal from '../components/dsa/DSAEntryModal';
 import ActivityHeatmap from '../components/dsa/ActivityHeatmap';
@@ -259,17 +257,14 @@ export default function DSALog() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.2 }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
           >
-            <AnimatePresence>
-              {filteredEntries.map((entry, i) => {
-                if (activeTab === 'DSA')
-                  return <DSACard key={entry.id} entry={entry} index={i} onEdit={handleOpenForm} onDelete={handleDelete} onView={handleView} />;
-                if (activeTab === 'SystemDesign')
-                  return <SystemDesignCard key={entry.id} entry={entry} index={i} onEdit={handleOpenForm} onDelete={handleDelete} onView={handleView} />;
-                return <LearningCard key={entry.id} entry={entry} index={i} onEdit={handleOpenForm} onDelete={handleDelete} onView={handleView} />;
-              })}
-            </AnimatePresence>
+            <DSATable 
+              entries={filteredEntries}
+              activeTab={activeTab}
+              onView={handleView}
+              onEdit={handleOpenForm}
+              onDelete={handleDelete}
+            />
           </motion.div>
         )}
       </AnimatePresence>

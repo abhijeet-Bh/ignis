@@ -1,6 +1,35 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db/database');
+const multer = require('multer');
+const path = require('path');
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, path.join(__dirname, '../uploads/'));
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, 'dsa-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({ 
+  storage: storage,
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit for solution pics
+});
+
+// Helper for parsing JSON from FormData fields
+const parseFormData = (body) => {
+  let category = body.category;
+  if (typeof category === 'string' && category.startsWith('[')) {
+    try { category = JSON.parse(category); } catch (e) { category = []; }
+  }
+  return {
+    ...body,
+    category
+  };
+};
 
 // Helper to parse JSON category field
 const parseEntry = (entry) => {
@@ -87,18 +116,22 @@ router.get('/stats', (req, res, next) => {
 });
 
 // POST /api/dsa — create entry
-router.post('/', (req, res, next) => {
+router.post('/', upload.single('solution_pic'), (req, res, next) => {
   try {
+    const body = parseFormData(req.body);
     const {
       title, type, platform, difficulty, category, status,
       approach, time_complexity, space_complexity, url, rating,
-      resource_type, notes, key_learnings, solved_at, operation_id
-    } = req.body;
+      resource_type, notes, key_learnings, video_url, problem_description,
+      test_cases, solved_at, operation_id
+    } = body;
+    
+    const solution_pic = req.file ? `/uploads/${req.file.filename}` : null;
 
     const stmt = db.prepare(`
       INSERT INTO dsa_entries 
-        (title, type, platform, difficulty, category, status, approach, time_complexity, space_complexity, url, rating, resource_type, notes, key_learnings, solved_at, operation_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (title, type, platform, difficulty, category, status, approach, time_complexity, space_complexity, url, rating, resource_type, notes, key_learnings, video_url, problem_description, test_cases, solution_pic, solved_at, operation_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const info = stmt.run(
@@ -116,6 +149,10 @@ router.post('/', (req, res, next) => {
       resource_type || null,
       notes || null,
       key_learnings || null,
+      video_url || null,
+      problem_description || null,
+      test_cases || null,
+      solution_pic,
       solved_at || null,
       operation_id ? Number(operation_id) : null
     );
@@ -128,20 +165,29 @@ router.post('/', (req, res, next) => {
 });
 
 // PUT /api/dsa/:id — update entry
-router.put('/:id', (req, res, next) => {
+router.put('/:id', upload.single('solution_pic'), (req, res, next) => {
   try {
     const { id } = req.params;
+    const body = parseFormData(req.body);
     const {
       title, type, platform, difficulty, category, status,
       approach, time_complexity, space_complexity, url, rating,
-      resource_type, notes, key_learnings, solved_at, operation_id
-    } = req.body;
+      resource_type, notes, key_learnings, video_url, problem_description,
+      test_cases, solved_at, operation_id
+    } = body;
+    
+    // Check if new file was uploaded
+    let solution_pic = req.body.solution_pic; // existing picture URL if passed back
+    if (req.file) {
+      solution_pic = `/uploads/${req.file.filename}`;
+    }
 
     db.prepare(`
       UPDATE dsa_entries SET
         title = ?, type = ?, platform = ?, difficulty = ?, category = ?, status = ?,
         approach = ?, time_complexity = ?, space_complexity = ?, url = ?, rating = ?,
-        resource_type = ?, notes = ?, key_learnings = ?, solved_at = ?, operation_id = ?
+        resource_type = ?, notes = ?, key_learnings = ?, video_url = ?, problem_description = ?,
+        test_cases = ?, solution_pic = ?, solved_at = ?, operation_id = ?
       WHERE id = ?
     `).run(
       title,
@@ -158,6 +204,10 @@ router.put('/:id', (req, res, next) => {
       resource_type || null,
       notes || null,
       key_learnings || null,
+      video_url || null,
+      problem_description || null,
+      test_cases || null,
+      solution_pic || null,
       solved_at || null,
       operation_id ? Number(operation_id) : null,
       id
