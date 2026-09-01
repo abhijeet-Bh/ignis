@@ -1,7 +1,15 @@
 #!/bin/bash
 # start.sh - Launch script for Ignis
 
-echo "🚀 Starting Ignis..."
+# Check for -dev argument
+ENV_MODE="production"
+if [ "$1" = "-dev" ]; then
+  ENV_MODE="development"
+  echo "🛠️  Running in DEVELOPMENT mode (SQL logs enabled)..."
+else
+  echo "🚀 Running in PRODUCTION mode (SQL logs disabled by default)..."
+  echo "💡 Tip: Run './start.sh -dev' to enable verbose SQL logs."
+fi
 
 # Function to handle exit
 cleanup() {
@@ -29,7 +37,7 @@ cd ..
 # 3. Start Backend Server
 echo "⚙️ Starting Backend server on port 3001..."
 cd server
-npm run dev &
+NODE_ENV=$ENV_MODE npm run dev &
 BACKEND_PID=$!
 cd ..
 

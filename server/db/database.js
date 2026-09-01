@@ -4,7 +4,8 @@ const fs = require('fs');
 
 // Connect to the SQLite DB
 const dbPath = path.resolve(__dirname, 'database.db');
-const db = new Database(dbPath, { verbose: console.log });
+const isDev = process.env.NODE_ENV === 'development';
+const db = new Database(dbPath, isDev ? { verbose: console.log } : {});
 
 // Enable foreign keys
 db.pragma('journal_mode = WAL');
