@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, Building2, Briefcase, MapPin, DollarSign, Calendar, 
-  Link as LinkIcon, AlignLeft, Target, AlertCircle, Clock 
+  Link as LinkIcon, AlignLeft, Target, AlertCircle, Clock, Image as ImageIcon 
 } from 'lucide-react';
+import useSettingsStore from '../../../src/store/useSettingsStore';
 
 const CustomSwitch = ({ checked, onChange, label }) => (
   <button 
@@ -24,6 +25,9 @@ const CustomSwitch = ({ checked, onChange, label }) => (
 );
 
 export default function JobForm({ job, isOpen, onClose, onSubmit }) {
+  const { settings } = useSettingsStore();
+  const fileInputRef = useRef(null);
+  
   const [formData, setFormData] = useState({
     company: '',
     role: '',
@@ -33,6 +37,7 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
     salary_min: '',
     salary_max: '',
     salary_type: 'Range',
+    currency: 'USD',
     url: '',
     notes: '',
     priority: 'Medium',
@@ -40,32 +45,62 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
     deadline: ''
   });
 
+  const [logoFile, setLogoFile] = useState(null);
+  const [logoPreview, setLogoPreview] = useState(null);
+
   useEffect(() => {
-    if (job) {
-      setFormData({
-        ...job,
-        salary_min: job.salary_min || '',
-        salary_max: job.salary_max || '',
-        salary_type: job.salary_type || 'Range',
-      });
-    } else {
-      setFormData({
-        company: '', role: '', status: 'Wishlist', location: '', job_type: 'Hybrid',
-        salary_min: '', salary_max: '', salary_type: 'Range', url: '', notes: '', priority: 'Medium', applied_at: '', deadline: ''
-      });
+    if (isOpen) {
+      if (job) {
+        setFormData({
+          ...job,
+          salary_min: job.salary_min || '',
+          salary_max: job.salary_max || '',
+          salary_type: job.salary_type || 'Range',
+          currency: job.currency || settings?.base_currency || 'USD',
+        });
+        setLogoPreview(job.company_logo ? `http://localhost:3001${job.company_logo}` : null);
+      } else {
+        setFormData({
+          company: '', role: '', status: 'Wishlist', location: '', job_type: 'Hybrid',
+          salary_min: '', salary_max: '', salary_type: 'Range', currency: settings?.base_currency || 'USD', url: '', notes: '', priority: 'Medium', applied_at: '', deadline: ''
+        });
+        setLogoPreview(null);
+      }
+      setLogoFile(null);
     }
-  }, [job, isOpen]);
+  }, [job, isOpen, settings]);
 
   if (!isOpen) return null;
 
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setLogoFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => setLogoPreview(reader.result);
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit({
-      ...formData,
-      salary_min: formData.salary_min ? parseInt(formData.salary_min) : null,
-      salary_max: formData.salary_max ? parseInt(formData.salary_max) : null,
-      salary_type: formData.salary_type,
+    
+    // We send FormData so we can support file uploads
+    const data = new FormData();
+    Object.keys(formData).forEach(key => {
+      // Don't send empty strings for nullable fields
+      if (formData[key] !== '' && formData[key] !== null) {
+        data.append(key, formData[key]);
+      } else {
+        data.append(key, 'null'); // Backend handles parsing string 'null'
+      }
     });
+
+    if (logoFile) {
+      data.append('company_logo', logoFile);
+    }
+
+    onSubmit(data);
   };
 
   return (
@@ -99,12 +134,33 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
             <div className="space-y-4">
               <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Core Info</h3>
               
-              <div>
-                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                  <Building2 size={16} /> Company *
-                </label>
-                <input required type="text" className="input-field w-full" placeholder="e.g. Acme Corp"
-                  value={formData.company} onChange={e => setFormData({...formData, company: e.target.value})} />
+              <div className="flex gap-4">
+                {settings?.enable_company_logos ? (
+                  <div className="flex-none">
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                       Logo
+                    </label>
+                    <div 
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-14 h-14 rounded-xl bg-white/5 border border-dashed border-white/20 flex flex-col items-center justify-center cursor-pointer hover:border-accent-blue transition-all overflow-hidden relative group"
+                    >
+                      {logoPreview ? (
+                        <img src={logoPreview} alt="Logo" className="w-full h-full object-cover" />
+                      ) : (
+                        <ImageIcon size={20} className="text-gray-500" />
+                      )}
+                    </div>
+                    <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageChange} />
+                  </div>
+                ) : null}
+
+                <div className="flex-1">
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Building2 size={16} /> Company *
+                  </label>
+                  <input required type="text" className="input-field w-full" placeholder="e.g. Acme Corp"
+                    value={formData.company} onChange={e => setFormData({...formData, company: e.target.value})} />
+                </div>
               </div>
               
               <div>
@@ -171,13 +227,24 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
               <div className="bg-white/5 p-4 rounded-xl border border-white/5">
                 <div className="flex items-center justify-between mb-4">
                   <label className="flex items-center gap-1.5 text-sm font-medium text-white">
-                    <DollarSign size={16} className="text-accent-emerald" /> Salary Information
+                    <DollarSign size={16} className="text-accent-emerald" /> Salary Info
                   </label>
-                  <CustomSwitch 
-                    checked={formData.salary_type !== 'Range'}
-                    onChange={(checked) => setFormData({...formData, salary_type: checked ? 'Unknown' : 'Range'})}
-                    label="Unknown/Nego."
-                  />
+                  <div className="flex items-center gap-4">
+                    <select 
+                      className="bg-transparent text-sm text-gray-400 border-none outline-none focus:ring-0 cursor-pointer"
+                      value={formData.currency}
+                      onChange={e => setFormData({...formData, currency: e.target.value})}
+                    >
+                      {['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD'].map(c => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                    <CustomSwitch 
+                      checked={formData.salary_type !== 'Range'}
+                      onChange={(checked) => setFormData({...formData, salary_type: checked ? 'Unknown' : 'Range'})}
+                      label="Unknown/Nego."
+                    />
+                  </div>
                 </div>
 
                 {formData.salary_type === 'Range' ? (

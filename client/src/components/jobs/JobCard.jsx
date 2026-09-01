@@ -21,6 +21,11 @@ export default function JobCard({ job, onEdit, onDelete }) {
     return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
+  const currencySymbols = {
+    USD: '$', EUR: '€', GBP: '£', INR: '₹', CAD: 'C$', AUD: 'A$'
+  };
+  const sym = currencySymbols[job.currency] || '$';
+
   return (
     <motion.div 
       layout
@@ -36,9 +41,13 @@ export default function JobCard({ job, onEdit, onDelete }) {
       
       <div className="flex justify-between items-start mb-4">
         <div className="flex gap-4 items-center">
-          <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getGradient(job.company)} flex items-center justify-center text-white font-bold text-xl shadow-lg`}>
-            {job.company.charAt(0).toUpperCase()}
-          </div>
+          {job.company_logo ? (
+            <img src={`http://localhost:3001${job.company_logo}`} alt="Logo" className="w-12 h-12 rounded-xl object-cover shadow-lg bg-white/5" />
+          ) : (
+            <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getGradient(job.company)} flex items-center justify-center text-white font-bold text-xl shadow-lg`}>
+              {job.company.charAt(0).toUpperCase()}
+            </div>
+          )}
           <div>
             <h3 className="font-heading font-semibold text-lg text-white leading-tight">{job.role}</h3>
             <p className="text-gray-400 text-sm">{job.company}</p>
@@ -73,7 +82,7 @@ export default function JobCard({ job, onEdit, onDelete }) {
             <span>
               {job.salary_type && job.salary_type !== 'Range' 
                 ? job.salary_type 
-                : `${job.salary_min ? `$${(job.salary_min/1000).toFixed(0)}k` : '?'} - ${job.salary_max ? `$${(job.salary_max/1000).toFixed(0)}k` : '?'}`
+                : `${job.salary_min ? `${sym}${(job.salary_min/1000).toFixed(0)}k` : '?'} - ${job.salary_max ? `${sym}${(job.salary_max/1000).toFixed(0)}k` : '?'}`
               }
             </span>
           </div>

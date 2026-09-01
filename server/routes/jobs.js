@@ -1,6 +1,35 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db/database');
+const multer = require('multer');
+const path = require('path');
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, path.join(__dirname, '../uploads/'));
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, 'logo-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({ 
+  storage: storage,
+  limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
+});
+
+// Helper for parsing FormData fields that might be strings
+const parseFormData = (body) => {
+  return {
+    ...body,
+    salary_min: body.salary_min && body.salary_min !== 'null' ? parseInt(body.salary_min) : null,
+    salary_max: body.salary_max && body.salary_max !== 'null' ? parseInt(body.salary_max) : null,
+    // handle 'null' string sent via FormData for optional fields
+    applied_at: body.applied_at && body.applied_at !== 'null' ? body.applied_at : null,
+    deadline: body.deadline && body.deadline !== 'null' ? body.deadline : null,
+  };
+};
 
 // GET /api/jobs - List all jobs
 router.get('/', (req, res, next) => {
@@ -69,17 +98,20 @@ router.get('/:id', (req, res, next) => {
 });
 
 // POST /api/jobs - Create job
-router.post('/', (req, res, next) => {
+router.post('/', upload.single('company_logo'), (req, res, next) => {
   try {
-    const { company, role, status, location, job_type, salary_min, salary_max, salary_type, url, notes, priority, applied_at, deadline } = req.body;
+    const parsedBody = parseFormData(req.body);
+    const { company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, url, notes, priority, applied_at, deadline } = parsedBody;
     
+    const company_logo = req.file ? `/uploads/${req.file.filename}` : null;
+
     const stmt = db.prepare(`
-      INSERT INTO jobs (company, role, status, location, job_type, salary_min, salary_max, salary_type, url, notes, priority, applied_at, deadline)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO jobs (company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, company_logo, url, notes, priority, applied_at, deadline)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
     const info = stmt.run(
-      company, role, status || 'Wishlist', location, job_type, salary_min, salary_max, salary_type || 'Range', url, notes, priority || 'Medium', applied_at, deadline
+      company, role, status || 'Wishlist', location, job_type, salary_min, salary_max, salary_type || 'Range', currency || 'USD', company_logo, url, notes, priority || 'Medium', applied_at, deadline
     );
     
     const newJob = db.prepare('SELECT * FROM jobs WHERE id = ?').get(info.lastInsertRowid);
@@ -90,7 +122,7 @@ router.post('/', (req, res, next) => {
 });
 
 // PUT /api/jobs/:id - Update job
-router.put('/:id', (req, res, next) => {
+router.put('/:id', upload.single('company_logo'), (req, res, next) => {
   try {
     const id = req.params.id;
     const existing = db.prepare('SELECT * FROM jobs WHERE id = ?').get(id);
@@ -98,19 +130,24 @@ router.put('/:id', (req, res, next) => {
       return res.status(404).json({ error: 'Job not found' });
     }
 
-    const body = req.body;
+    const parsedBody = parseFormData(req.body);
     
     // Dynamically build update query based on provided fields
     const updates = [];
     const params = [];
     
-    const fields = ['company', 'role', 'status', 'location', 'job_type', 'salary_min', 'salary_max', 'salary_type', 'url', 'notes', 'priority', 'applied_at', 'deadline'];
+    const fields = ['company', 'role', 'status', 'location', 'job_type', 'salary_min', 'salary_max', 'salary_type', 'currency', 'url', 'notes', 'priority', 'applied_at', 'deadline'];
     
     for (const field of fields) {
-      if (body[field] !== undefined) {
+      if (parsedBody[field] !== undefined) {
         updates.push(`${field} = ?`);
-        params.push(body[field]);
+        params.push(parsedBody[field]);
       }
+    }
+
+    if (req.file) {
+      updates.push('company_logo = ?');
+      params.push(`/uploads/${req.file.filename}`);
     }
     
     if (updates.length === 0) {

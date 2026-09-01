@@ -11,8 +11,19 @@ CREATE TABLE IF NOT EXISTS jobs (
   url         TEXT,
   notes       TEXT,
   priority    TEXT DEFAULT 'Medium',     -- Low | Medium | High
+  currency    TEXT DEFAULT 'USD',
+  company_logo TEXT,
   applied_at  TEXT,
   deadline    TEXT,
   created_at  TEXT DEFAULT (datetime('now')),
   updated_at  TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS user_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  name TEXT DEFAULT 'Agent',
+  title TEXT DEFAULT 'Software Engineer',
+  profile_picture TEXT,
+  base_currency TEXT DEFAULT 'USD',
+  enable_company_logos BOOLEAN DEFAULT 0
 );

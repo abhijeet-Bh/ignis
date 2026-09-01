@@ -5,6 +5,7 @@ import { Toaster } from 'react-hot-toast';
 import AppShell from './components/layout/AppShell';
 import Dashboard from './pages/Dashboard';
 import JobTracker from './pages/JobTracker';
+import Settings from './pages/Settings';
 
 function App() {
   const location = useLocation();
@@ -16,6 +17,7 @@ function App() {
           <Route path="/" element={<AppShell />}>
             <Route index element={<Dashboard />} />
             <Route path="jobs" element={<JobTracker />} />
+            <Route path="settings" element={<Settings />} />
             {/* Fallback for other routes */}
             <Route path="*" element={<Dashboard />} />
           </Route>
