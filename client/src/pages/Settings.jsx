@@ -86,6 +86,7 @@ export default function Settings() {
     formData.append('title', title);
     formData.append('base_currency', baseCurrency);
     formData.append('enable_company_logos', enableLogos);
+    formData.append('onboarding_completed', settings.onboarding_completed);
     formData.append('platforms_list', JSON.stringify(platformsList));
     if (file) {
       formData.append('profile_picture', file);
@@ -208,11 +209,14 @@ export default function Settings() {
                 </select>
               </div>
 
-              <div>
-                <label className="flex items-center justify-between text-sm font-medium text-gray-400 mb-1.5 h-10">
-                  <span className="flex items-center gap-1.5"><Building size={16} /> Company Logos</span>
-                  <CustomToggle checked={enableLogos} onChange={setEnableLogos} />
+              <div className="flex flex-col">
+                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                  <Building size={16} /> Company Logos
                 </label>
+                <div className="h-10 flex items-center justify-between px-4 bg-black/20 rounded-xl border border-white/5">
+                  <span className="text-sm text-gray-300">Enable Logos</span>
+                  <CustomToggle checked={enableLogos} onChange={setEnableLogos} />
+                </div>
               </div>
             </div>
 
@@ -280,24 +284,26 @@ export default function Settings() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 w-full md:w-auto">
+                <div className="flex items-center gap-3 w-full md:w-auto">
                   <select 
                     value={op.status}
                     onChange={(e) => handleStatusChange(op, e.target.value)}
-                    className="input-field py-1.5 px-3 text-sm appearance-none min-w-[120px]"
+                    className="bg-white/5 border border-white/10 text-white rounded-lg py-1.5 px-3 text-sm appearance-none outline-none focus:border-accent-blue transition-colors min-w-[120px]"
                   >
                     <option value="Active">Active</option>
                     <option value="Success">Success</option>
                     <option value="Failed">Failed</option>
                     <option value="Paused">Paused</option>
                     <option value="Postponed">Postponed</option>
-                    <option value="Dropped">Dropped</option>
+                    <option value="Dropped" disabled={operations.length === 1}>Dropped</option>
                   </select>
 
                   {op.status !== 'Dropped' && (
                     <button 
                       onClick={() => triggerModal(op, 'drop')}
-                      className="px-3 py-1.5 text-orange-400 bg-orange-500/10 hover:bg-orange-500/20 rounded border border-orange-500/20 transition-colors text-sm font-medium flex items-center gap-1.5"
+                      disabled={operations.length === 1}
+                      title={operations.length === 1 ? "Cannot drop the only operation" : "Drop Operation"}
+                      className="px-3 py-1.5 text-orange-400 bg-orange-500/10 hover:bg-orange-500/20 rounded-lg border border-orange-500/20 transition-colors text-sm font-medium flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <ShieldAlert size={16} /> Drop
                     </button>
@@ -307,7 +313,7 @@ export default function Settings() {
                     onClick={() => triggerModal(op, 'delete')}
                     disabled={operations.length === 1}
                     title={operations.length === 1 ? "Cannot delete the only operation" : "Delete Operation"}
-                    className="px-3 py-1.5 text-red-400 bg-red-500/10 hover:bg-red-500/20 rounded border border-red-500/20 transition-colors text-sm font-medium flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3 py-1.5 text-red-400 bg-red-500/10 hover:bg-red-500/20 rounded-lg border border-red-500/20 transition-colors text-sm font-medium flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Trash2 size={16} /> Delete
                   </button>

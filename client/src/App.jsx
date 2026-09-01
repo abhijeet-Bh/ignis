@@ -13,18 +13,16 @@ function App() {
 
   return (
     <>
-      <AnimatePresence mode="wait">
-        <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<AppShell />}>
-            <Route index element={<Dashboard />} />
-            <Route path="jobs" element={<JobTracker />} />
-            <Route path="dsa" element={<DSALog />} />
-            <Route path="settings" element={<Settings />} />
-            {/* Fallback for other routes */}
-            <Route path="*" element={<Dashboard />} />
-          </Route>
-        </Routes>
-      </AnimatePresence>
+      <Routes>
+        <Route path="/" element={<AppShell />}>
+          <Route index element={<Dashboard />} />
+          <Route path="jobs" element={<JobTracker />} />
+          <Route path="dsa" element={<DSALog />} />
+          <Route path="settings" element={<Settings />} />
+          {/* Fallback for other routes */}
+          <Route path="*" element={<Dashboard />} />
+        </Route>
+      </Routes>
       <Toaster 
         position="bottom-right"
         toastOptions={{

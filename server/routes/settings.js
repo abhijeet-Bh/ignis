@@ -52,7 +52,13 @@ router.put('/', upload.single('profile_picture'), (req, res, next) => {
   try {
     const { name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list } = req.body;
     let updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ?';
-    let params = [name, title, base_currency, enable_company_logos === 'true' || enable_company_logos === true ? 1 : 0, onboarding_completed === 'true' || onboarding_completed === true ? 1 : 0];
+    let params = [
+      name, 
+      title, 
+      base_currency, 
+      enable_company_logos === 'true' || enable_company_logos === true || enable_company_logos === '1' || enable_company_logos === 1 ? 1 : 0, 
+      onboarding_completed === 'true' || onboarding_completed === true || onboarding_completed === '1' || onboarding_completed === 1 ? 1 : 0
+    ];
 
     if (platforms_list !== undefined) {
       updateQuery += ', platforms_list = ?';

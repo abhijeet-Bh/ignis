@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import StatusBadge from './StatusBadge';
 
-export default function JobCard({ job, onEdit, onDelete }) {
+export default function JobCard({ job, onEdit, onDelete, onView }) {
   // Generate a random gradient based on company name for the avatar
   const getGradient = (name) => {
     const charCode = name.charCodeAt(0) || 0;
@@ -31,12 +31,12 @@ export default function JobCard({ job, onEdit, onDelete }) {
 
   return (
     <motion.div 
-      layout
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}
       whileHover={{ y: -5, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)' }}
-      className="bg-white/5 backdrop-blur-xl border border-white/10 p-5 rounded-2xl group relative flex flex-col justify-between overflow-hidden shadow-lg transition-all"
+      onClick={() => onView && onView(job)}
+      className="bg-white/5 backdrop-blur-xl border border-white/10 p-5 rounded-2xl group relative flex flex-col justify-between overflow-hidden shadow-lg transition-all cursor-pointer"
     >
       {/* Priority Indicator Glow */}
       {job.priority === 'High' && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500 to-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.8)]" />}
@@ -67,14 +67,14 @@ export default function JobCard({ job, onEdit, onDelete }) {
         {/* Actions (visible on hover) */}
         <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
           {job.url && (
-            <a href={job.url} target="_blank" rel="noreferrer" className="p-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
+            <a href={job.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="p-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
               <ExternalLink size={16} />
             </a>
           )}
-          <button onClick={() => onEdit(job)} className="p-2 text-gray-400 hover:text-accent-blue bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
+          <button onClick={(e) => { e.stopPropagation(); onEdit(job); }} className="p-2 text-gray-400 hover:text-accent-blue bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
             <Edit2 size={16} />
           </button>
-          <button onClick={() => onDelete(job.id)} className="p-2 text-gray-400 hover:text-accent-rose bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
+          <button onClick={(e) => { e.stopPropagation(); onDelete(job.id); }} className="p-2 text-gray-400 hover:text-accent-rose bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
             <Trash2 size={16} />
           </button>
         </div>

@@ -4,11 +4,13 @@ import toast from 'react-hot-toast';
 import useJobStore from '../store/useJobStore';
 import JobCard from '../components/jobs/JobCard';
 import JobForm from '../components/jobs/JobForm';
+import JobEntryModal from '../components/jobs/JobEntryModal';
 
 export default function JobTracker() {
   const { jobs, isLoading, fetchJobs, addJob, updateJob, deleteJob } = useJobStore();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingJob, setEditingJob] = useState(null);
+  const [viewingJob, setViewingJob] = useState(null);
 
   useEffect(() => {
     fetchJobs();
@@ -97,7 +99,7 @@ export default function JobTracker() {
           <button onClick={() => handleOpenForm()} className="btn-primary">Add First Job</button>
         </div>
       ) : (
-        <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <motion.div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <AnimatePresence>
             {jobs.map(job => (
               <JobCard 
@@ -105,6 +107,7 @@ export default function JobTracker() {
                 job={job} 
                 onEdit={handleOpenForm}
                 onDelete={handleDelete}
+                onView={(job) => setViewingJob(job)}
               />
             ))}
           </AnimatePresence>
@@ -116,6 +119,13 @@ export default function JobTracker() {
         isOpen={isFormOpen} 
         onClose={handleCloseForm} 
         onSubmit={handleSubmit}
+      />
+      
+      <JobEntryModal
+        job={viewingJob}
+        isOpen={!!viewingJob}
+        onClose={() => setViewingJob(null)}
+        onEdit={handleOpenForm}
       />
     </motion.div>
   );

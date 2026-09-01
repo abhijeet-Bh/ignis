@@ -53,18 +53,19 @@ export default function DSALog() {
   const [filterStatus, setFilterStatus] = useState('');
 
   useEffect(() => {
-    fetchEntries({ type: activeTab, operation_id: activeOperationId });
+    fetchEntries({ operation_id: activeOperationId });
     fetchStats(activeOperationId);
-  }, [activeTab, activeOperationId]);
+  }, [activeOperationId, fetchEntries, fetchStats]);
 
   const filteredEntries = useMemo(() => {
     return entries.filter(e => {
+      if (e.type !== activeTab) return false;
       if (search && !e.title.toLowerCase().includes(search.toLowerCase())) return false;
       if (filterDiff && e.difficulty !== filterDiff) return false;
       if (filterStatus && e.status !== filterStatus) return false;
       return true;
     });
-  }, [entries, search, filterDiff, filterStatus]);
+  }, [entries, search, filterDiff, filterStatus, activeTab]);
 
   const handleOpenForm = (entry = null) => {
     setEditingEntry(entry);
@@ -114,7 +115,7 @@ export default function DSALog() {
       {/* ── Header ─────────────────────────────────────────────── */}
       <header className="flex justify-between items-end mb-2">
         <div>
-          <h1 className="text-3xl font-heading font-bold text-white mb-1">DSA Log</h1>
+          <h1 className="text-3xl font-heading font-bold text-white mb-1">Preparation Log</h1>
           <p className="text-gray-400">Track problems, system design, and your learning journey.</p>
         </div>
         <button
