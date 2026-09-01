@@ -8,8 +8,8 @@ import useOperationStore from '../../store/useOperationStore';
 const NAV_ITEMS = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
   { name: 'Job Tracker', path: '/jobs', icon: Briefcase },
+  { name: 'DSA Log', path: '/dsa', icon: Code },
   // Placeholders for future phases
-  { name: 'DSA Log', path: '/dsa', icon: Code, comingSoon: true },
   { name: 'System Design', path: '/system-design', icon: Layers, comingSoon: true },
   { name: 'Learning Log', path: '/learning', icon: BookOpen, comingSoon: true },
   { name: 'Analytics', path: '/analytics', icon: BarChart2, comingSoon: true }

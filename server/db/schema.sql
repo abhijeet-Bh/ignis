@@ -31,6 +31,27 @@ CREATE TABLE IF NOT EXISTS operations (
   created_at TEXT DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS dsa_entries (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  title            TEXT NOT NULL,
+  type             TEXT DEFAULT 'DSA',        -- DSA | SystemDesign | Learning
+  platform         TEXT,                       -- LeetCode | HackerRank | etc.
+  difficulty       TEXT,                       -- Easy | Medium | Hard (DSA only)
+  category         TEXT,                       -- JSON array of tag strings
+  status           TEXT DEFAULT 'Solved',      -- Solved | Attempted | Revisit | Studied | InProgress | ToReview | ToRead | Completed
+  approach         TEXT,                       -- Notes / approach text
+  time_complexity  TEXT,                       -- e.g. O(n log n)
+  space_complexity TEXT,                       -- e.g. O(n)
+  url              TEXT,
+  rating           INTEGER DEFAULT 0,          -- 1-5 confidence / usefulness
+  resource_type    TEXT,                       -- Article | Video | Course | Book | Podcast (Learning only)
+  notes            TEXT,
+  key_learnings    TEXT,                       -- markdown field for key takeaways
+  solved_at        TEXT,
+  operation_id     INTEGER,
+  created_at       TEXT DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS user_settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   name TEXT DEFAULT 'Agent',

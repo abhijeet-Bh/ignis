@@ -4,6 +4,7 @@ const path = require('path');
 const jobsRouter = require('./routes/jobs');
 const settingsRouter = require('./routes/settings');
 const operationsRouter = require('./routes/operations');
+const dsaRouter = require('./routes/dsa');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -19,10 +20,11 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/jobs', jobsRouter);
 app.use('/api/settings', settingsRouter);
 app.use('/api/operations', operationsRouter);
+app.use('/api/dsa', dsaRouter);
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'Operation Dualis API is running' });
+  res.json({ status: 'ok', message: 'Ignis API is running' });
 });
 
 // Error handling middleware

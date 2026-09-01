@@ -57,6 +57,7 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
 
   useEffect(() => {
     if (isOpen) {
+      document.body.style.overflow = 'hidden';
       if (job) {
         setFormData({
           company: job.company, role: job.role, status: job.status, location: job.location || '',
@@ -78,7 +79,10 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
         setLogoPreview(null);
       }
       setLogoFile(null);
+    } else {
+      document.body.style.overflow = '';
     }
+    return () => { document.body.style.overflow = ''; };
   }, [job, isOpen, settings, activeOperationId]);
 
   if (!isOpen) return null;
@@ -139,7 +143,7 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
+          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-8 custom-scrollbar">
             
             {/* 1. Core Info */}
             <div className="space-y-4">
@@ -352,7 +356,7 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
                   value={formData.url} onChange={e => setFormData({...formData, url: e.target.value})} />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-4">
                 <div className="flex flex-col">
                   <div className="flex items-center h-6 mb-1.5">
                     <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400">
