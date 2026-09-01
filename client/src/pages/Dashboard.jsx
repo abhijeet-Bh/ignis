@@ -3,21 +3,26 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import useJobStore from '../store/useJobStore';
 import useOperationStore from '../store/useOperationStore';
+import useSettingsStore from '../store/useSettingsStore';
 import { StatusDonut, ApplicationFunnel, ApplicationsTimelineChart } from '../components/charts/DashboardCharts';
 import { Briefcase, Send, Users, Award, Target, CalendarDays, LineChart as LineChartIcon, UserPlus, FileText } from 'lucide-react';
 
 export default function Dashboard() {
   const { stats, fetchStats, jobs, fetchJobs, isLoading } = useJobStore();
   const { operations, activeOperationId } = useOperationStore();
+  const { settings } = useSettingsStore();
 
   const activeOp = operations.find(o => o.id === activeOperationId);
 
   useEffect(() => {
-    if (activeOperationId) {
+    if (settings?.enable_global_tracker) {
+      fetchStats();
+      fetchJobs();
+    } else if (activeOperationId) {
       fetchStats(activeOperationId);
       fetchJobs(activeOperationId);
     }
-  }, [fetchStats, fetchJobs, activeOperationId]);
+  }, [fetchStats, fetchJobs, activeOperationId, settings?.enable_global_tracker]);
 
   const StatCard = ({ title, value, icon: Icon, color, delay }) => (
     <motion.div
@@ -72,7 +77,7 @@ export default function Dashboard() {
   const referralPercentage = totalApplications > 0 ? Math.round((referralCount / totalApplications) * 100) : 0;
   const successRate = totalApplications > 0 ? Math.round((offers / totalApplications) * 100) : 0;
 
-  if (!activeOp) {
+  if (!activeOp && !settings?.enable_global_tracker) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
         <Target size={48} className="text-gray-600" />
@@ -92,21 +97,23 @@ export default function Dashboard() {
       <header className="mb-8 flex justify-between items-start">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-3xl font-heading font-bold text-white">{activeOp.name}</h1>
-            <span className={`text-xs font-bold uppercase tracking-wider px-2 py-1 rounded border ${
-                activeOp.status === 'Success' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
-                activeOp.status === 'Failed' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
-                activeOp.status === 'Paused' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
-                activeOp.status === 'Dropped' ? 'bg-gray-500/10 text-gray-400 border-gray-500/20' :
-                'bg-blue-500/10 text-blue-400 border-blue-500/20'
-              }`}
-            >
-              {activeOp.status}
-            </span>
+            <h1 className="text-3xl font-heading font-bold text-white">{settings?.enable_global_tracker ? 'Global Tracker' : activeOp?.name}</h1>
+            {!settings?.enable_global_tracker && activeOp && (
+              <span className={`text-xs font-bold uppercase tracking-wider px-2 py-1 rounded border ${
+                  activeOp.status === 'Success' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
+                  activeOp.status === 'Failed' ? 'bg-red-500/10 text-red-400 border-red-500/20' :
+                  activeOp.status === 'Paused' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
+                  activeOp.status === 'Dropped' ? 'bg-gray-500/10 text-gray-400 border-gray-500/20' :
+                  'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                }`}
+              >
+                {activeOp.status}
+              </span>
+            )}
           </div>
           
           <div className="flex items-center gap-4 text-gray-400">
-            {daysLeft !== null && (
+            {!settings?.enable_global_tracker && daysLeft !== null && (
               <div className="flex items-center gap-1.5 bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">
                 <CalendarDays size={14} className={daysLeft < 7 ? 'text-red-400' : 'text-accent-blue'} />
                 <span className={`font-medium ${daysLeft < 7 ? 'text-red-400' : 'text-white'}`}>
@@ -114,7 +121,9 @@ export default function Dashboard() {
                 </span>
               </div>
             )}
-            <span className="text-sm">Created {new Date(activeOp.created_at).toLocaleDateString()}</span>
+            {!settings?.enable_global_tracker && activeOp && (
+              <span className="text-sm">Created {new Date(activeOp.created_at).toLocaleDateString()}</span>
+            )}
           </div>
         </div>
       </header>

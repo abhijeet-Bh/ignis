@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, User, Briefcase, Coins, Building, Save, Target, Trash2, ShieldAlert, Plus, X } from 'lucide-react';
+import { Camera, User, Briefcase, Coins, Building, Save, Target, Trash2, ShieldAlert, Plus, X, Globe } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useSettingsStore from '../store/useSettingsStore';
 import useOperationStore from '../store/useOperationStore';
 import MotivationDeleteModal from '../components/operations/MotivationDeleteModal';
+import AddOperationModal from '../components/operations/AddOperationModal';
 
 const CustomToggle = ({ checked, onChange }) => (
   <button 
@@ -33,6 +34,7 @@ export default function Settings() {
   const [title, setTitle] = useState('');
   const [baseCurrency, setBaseCurrency] = useState('USD');
   const [enableLogos, setEnableLogos] = useState(false);
+  const [enableGlobalTracker, setEnableGlobalTracker] = useState(false);
   const [platformsList, setPlatformsList] = useState([]);
   const [newPlatform, setNewPlatform] = useState('');
   const [previewImage, setPreviewImage] = useState(null);
@@ -40,6 +42,7 @@ export default function Settings() {
   
   // Operation Controls State
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedOp, setSelectedOp] = useState(null);
   const [modalMode, setModalMode] = useState('delete'); // 'delete' or 'drop'
 
@@ -51,6 +54,7 @@ export default function Settings() {
       setTitle(settings.title || '');
       setBaseCurrency(settings.base_currency || 'USD');
       setEnableLogos(Boolean(settings.enable_company_logos));
+      setEnableGlobalTracker(Boolean(settings.enable_global_tracker));
       setPlatformsList(settings.platforms_list || ["LinkedIn", "GlassDoor", "CareerSite"]);
       if (settings.profile_picture) {
         setPreviewImage(`http://localhost:3001${settings.profile_picture}`);
@@ -86,6 +90,7 @@ export default function Settings() {
     formData.append('title', title);
     formData.append('base_currency', baseCurrency);
     formData.append('enable_company_logos', enableLogos);
+    formData.append('enable_global_tracker', enableGlobalTracker);
     formData.append('onboarding_completed', settings.onboarding_completed);
     formData.append('platforms_list', JSON.stringify(platformsList));
     if (file) {
@@ -193,7 +198,7 @@ export default function Settings() {
           <div className="glass-panel p-8 space-y-6">
             <h2 className="text-xl font-heading font-semibold text-white border-b border-white/5 pb-4">Application Preferences</h2>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div>
                 <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
                   <Coins size={16} /> Base Currency
@@ -216,6 +221,15 @@ export default function Settings() {
                 <div className="h-10 flex items-center justify-between px-4 bg-black/20 rounded-xl border border-white/5">
                   <span className="text-sm text-gray-300">Enable Logos</span>
                   <CustomToggle checked={enableLogos} onChange={setEnableLogos} />
+                </div>
+              </div>
+              <div className="flex flex-col">
+                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                  <Globe size={16} /> Global Tracker
+                </label>
+                <div className="h-10 flex items-center justify-between px-4 bg-black/20 rounded-xl border border-white/5">
+                  <span className="text-sm text-gray-300">Enable</span>
+                  <CustomToggle checked={enableGlobalTracker} onChange={setEnableGlobalTracker} />
                 </div>
               </div>
             </div>
@@ -271,6 +285,14 @@ export default function Settings() {
 
       {activeTab === 'operations' && (
         <div className="space-y-4">
+          <div className="flex justify-end mb-2">
+            <button 
+              onClick={() => setIsAddModalOpen(true)}
+              className="btn-primary flex items-center gap-2 px-4 py-2"
+            >
+              <Plus size={16} /> New Operation
+            </button>
+          </div>
           {operations.length === 0 ? (
             <div className="text-gray-500 text-center py-10">No operations found.</div>
           ) : (
@@ -335,6 +357,11 @@ export default function Settings() {
           }} 
         />
       )}
+
+      <AddOperationModal 
+        isOpen={isAddModalOpen} 
+        onClose={() => setIsAddModalOpen(false)} 
+      />
 
     </motion.div>
   );

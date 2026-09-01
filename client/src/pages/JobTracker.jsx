@@ -5,16 +5,24 @@ import useJobStore from '../store/useJobStore';
 import JobCard from '../components/jobs/JobCard';
 import JobForm from '../components/jobs/JobForm';
 import JobEntryModal from '../components/jobs/JobEntryModal';
+import useOperationStore from '../store/useOperationStore';
+import useSettingsStore from '../store/useSettingsStore';
 
 export default function JobTracker() {
   const { jobs, isLoading, fetchJobs, addJob, updateJob, deleteJob } = useJobStore();
+  const { activeOperationId } = useOperationStore();
+  const { settings } = useSettingsStore();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingJob, setEditingJob] = useState(null);
   const [viewingJob, setViewingJob] = useState(null);
 
   useEffect(() => {
-    fetchJobs();
-  }, [fetchJobs]);
+    if (settings?.enable_global_tracker) {
+      fetchJobs();
+    } else if (activeOperationId) {
+      fetchJobs(activeOperationId);
+    }
+  }, [fetchJobs, activeOperationId, settings?.enable_global_tracker]);
 
   const handleOpenForm = (job = null) => {
     setEditingJob(job);

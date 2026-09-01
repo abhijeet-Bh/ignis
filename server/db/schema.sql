@@ -64,5 +64,6 @@ CREATE TABLE IF NOT EXISTS user_settings (
   base_currency TEXT DEFAULT 'USD',
   enable_company_logos BOOLEAN DEFAULT 0,
   onboarding_completed BOOLEAN DEFAULT 0,
-  platforms_list TEXT DEFAULT '["LinkedIn", "GlassDoor", "CareerSite"]'
+  platforms_list TEXT DEFAULT '["LinkedIn", "GlassDoor", "CareerSite"]',
+  enable_global_tracker BOOLEAN DEFAULT 0
 );
