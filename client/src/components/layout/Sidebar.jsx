@@ -26,36 +26,24 @@ export default function Sidebar() {
     <aside className="w-64 border-r border-white/5 bg-base/50 backdrop-blur-xl h-screen flex flex-col pt-6 pb-6 px-4 sticky top-0 z-40">
       
       {/* Brand */}
-      <div className="flex items-center gap-3 px-2 mb-8">
+      <div className="flex items-center gap-3 px-3 mb-8">
         <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-orange-500 to-red-500 flex items-center justify-center shadow-lg shadow-orange-500/20">
           <Rocket className="text-white w-4 h-4" />
         </div>
-        <h1 className="text-xl font-heading font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">
-          Ignis
+        <h1 className="text-2xl font-heading font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400 uppercase tracking-[0.2em]">
+          IGNIS
         </h1>
       </div>
 
-      {/* User & Operation Selector */}
+      {/* Operation Selector */}
       <div className="mb-8">
-        <div className="flex items-center gap-3 px-2 mb-4">
-          {settings?.profile_picture ? (
-            <img src={`http://localhost:3001${settings.profile_picture}`} alt="Profile" className="w-10 h-10 rounded-xl object-cover shadow-lg border border-white/10" />
-          ) : (
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-accent-blue to-accent-purple flex items-center justify-center shadow-lg">
-              <span className="font-bold text-white text-lg">{settings?.name ? settings.name.charAt(0).toUpperCase() : 'A'}</span>
-            </div>
-          )}
-          <div className="overflow-hidden flex-1">
-            <h1 className="text-sm font-heading font-bold text-white truncate">{settings?.name || 'Agent'}</h1>
-            <p className="text-xs text-gray-400 truncate">{settings?.title || 'Software Engineer'}</p>
-          </div>
-        </div>
+
 
         {/* Operation Dropdown */}
-        <div className="relative px-2">
+        <div className="relative">
           <button 
             onClick={() => setIsOpMenuOpen(!isOpMenuOpen)}
-            className="w-full flex items-center justify-between p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition-colors"
+            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition-colors"
           >
             <div className="overflow-hidden flex-1 text-left">
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5">Active Operation</p>

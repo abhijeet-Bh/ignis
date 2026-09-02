@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS operations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   target_date TEXT,
+  target_date_changes INTEGER DEFAULT 0,
+  created_at_changes INTEGER DEFAULT 0,
   status TEXT DEFAULT 'Active',
   created_at TEXT DEFAULT (datetime('now'))
 );

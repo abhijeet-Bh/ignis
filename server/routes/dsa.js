@@ -102,13 +102,33 @@ router.get('/stats', (req, res, next) => {
       GROUP BY date(solved_at)
     `).all();
 
+    // Learning timeline data for charts (raw date strings)
+    const learningTimeline = db.prepare(`
+      SELECT solved_at as date, COUNT(*) as count 
+      FROM dsa_entries 
+      ${filter ? filter + ' AND' : 'WHERE'} solved_at IS NOT NULL AND solved_at != ''
+      GROUP BY solved_at 
+      ORDER BY solved_at ASC
+    `).all();
+
+    // Type breakdown for current month
+    const typeBreakdown = db.prepare(`
+      SELECT type as name, COUNT(*) as value
+      FROM dsa_entries
+      ${filter ? filter + ' AND' : 'WHERE'} solved_at IS NOT NULL AND solved_at != ''
+        AND date(solved_at) >= date('now', 'start of month')
+      GROUP BY type
+    `).all();
+
     res.json({
       total: total.count,
       dsa_solved: dsaTotal.count,
       this_week: thisWeek.count,
       streak,
       avg_rating: avgRating.avg ? Number(avgRating.avg).toFixed(1) : '0.0',
-      activity
+      activity,
+      learningTimeline,
+      typeBreakdown
     });
   } catch (error) {
     next(error);

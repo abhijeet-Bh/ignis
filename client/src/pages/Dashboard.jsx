@@ -4,11 +4,13 @@ import { Link } from 'react-router-dom';
 import useJobStore from '../store/useJobStore';
 import useOperationStore from '../store/useOperationStore';
 import useSettingsStore from '../store/useSettingsStore';
-import { StatusDonut, ApplicationFunnel, ApplicationsTimelineChart } from '../components/charts/DashboardCharts';
-import { Briefcase, Send, Users, Award, Target, CalendarDays, LineChart as LineChartIcon, UserPlus, FileText } from 'lucide-react';
+import useDSAStore from '../store/useDSAStore';
+import { StatusDonut, ApplicationFunnel, ApplicationsTimelineChart, LearningTimelineChart, LearningTypeDonutChart } from '../components/charts/DashboardCharts';
+import { Briefcase, Send, Users, Award, Target, CalendarDays, LineChart as LineChartIcon, UserPlus, FileText, BookOpen, PieChart as PieChartIcon } from 'lucide-react';
 
 export default function Dashboard() {
   const { stats, fetchStats, jobs, fetchJobs, isLoading } = useJobStore();
+  const { stats: dsaStats, fetchStats: fetchDSAStats } = useDSAStore();
   const { operations, activeOperationId } = useOperationStore();
   const { settings } = useSettingsStore();
 
@@ -18,11 +20,13 @@ export default function Dashboard() {
     if (settings?.enable_global_tracker) {
       fetchStats();
       fetchJobs();
+      fetchDSAStats();
     } else if (activeOperationId) {
       fetchStats(activeOperationId);
       fetchJobs(activeOperationId);
+      fetchDSAStats(activeOperationId);
     }
-  }, [fetchStats, fetchJobs, activeOperationId, settings?.enable_global_tracker]);
+  }, [fetchStats, fetchJobs, fetchDSAStats, activeOperationId, settings?.enable_global_tracker]);
 
   const StatCard = ({ title, value, icon: Icon, color, delay }) => (
     <motion.div
@@ -126,6 +130,21 @@ export default function Dashboard() {
             )}
           </div>
         </div>
+
+        {/* User Profile */}
+        <div className="flex items-center gap-3 bg-white/5 p-2 pr-4 rounded-xl border border-white/5">
+          <div className="text-right hidden sm:block">
+            <h2 className="text-sm font-heading font-bold text-white">{settings?.name || 'Agent'}</h2>
+            <p className="text-xs text-gray-400">{settings?.title || 'Software Engineer'}</p>
+          </div>
+          {settings?.profile_picture ? (
+            <img src={`http://localhost:3001${settings.profile_picture}`} alt="Profile" className="w-10 h-10 rounded-lg object-cover shadow-lg border border-white/10" />
+          ) : (
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-accent-blue to-accent-purple flex items-center justify-center shadow-lg">
+              <span className="font-bold text-white text-lg">{settings?.name ? settings.name.charAt(0).toUpperCase() : 'A'}</span>
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Stats Row */}
@@ -134,6 +153,36 @@ export default function Dashboard() {
         <StatCard title="Applications Sent" value={nonWishlist} icon={Send} color="accent-purple" delay={0.2} />
         <StatCard title="Active Interviews" value={activeInterviews} icon={Users} color="accent-amber" delay={0.3} />
         <StatCard title="Offers Received" value={offers} icon={Award} color="accent-emerald" delay={0.4} />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        {/* Learning Timeline Chart */}
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.40 }}
+          className="glass-panel p-6 lg:col-span-2"
+        >
+          <div className="flex items-center gap-2 mb-6">
+            <BookOpen className="text-emerald-400" />
+            <h3 className="text-lg font-heading font-semibold text-white">Current Month's Learning</h3>
+          </div>
+          <LearningTimelineChart data={dsaStats?.learningTimeline} />
+        </motion.div>
+
+        {/* Learning Donut Chart */}
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.42 }}
+          className="glass-panel p-6"
+        >
+          <div className="flex items-center gap-2 mb-6">
+            <PieChartIcon className="text-emerald-400" />
+            <h3 className="text-lg font-heading font-semibold text-white">Topic Breakdown</h3>
+          </div>
+          <LearningTypeDonutChart data={dsaStats?.typeBreakdown} />
+        </motion.div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

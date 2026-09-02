@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, User, Briefcase, Coins, Building, Save, Target, Trash2, ShieldAlert, Plus, X, Globe } from 'lucide-react';
+import { Camera, User, Briefcase, Coins, Building, Save, Target, Trash2, ShieldAlert, Plus, X, Globe, Edit3 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useSettingsStore from '../store/useSettingsStore';
 import useOperationStore from '../store/useOperationStore';
@@ -41,8 +41,10 @@ export default function Settings() {
   const [file, setFile] = useState(null);
   
   // Operation Controls State
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [operationToEdit, setOperationToEdit] = useState(null);
   const [selectedOp, setSelectedOp] = useState(null);
   const [modalMode, setModalMode] = useState('delete'); // 'delete' or 'drop'
 
@@ -287,7 +289,10 @@ export default function Settings() {
         <div className="space-y-4">
           <div className="flex justify-end mb-2">
             <button 
-              onClick={() => setIsAddModalOpen(true)}
+              onClick={() => {
+                setOperationToEdit(null);
+                setIsAddModalOpen(true);
+              }}
               className="btn-primary flex items-center gap-2 px-4 py-2"
             >
               <Plus size={16} /> New Operation
@@ -319,6 +324,17 @@ export default function Settings() {
                     <option value="Postponed">Postponed</option>
                     <option value="Dropped" disabled={operations.length === 1}>Dropped</option>
                   </select>
+
+                  <button 
+                    onClick={() => {
+                      setOperationToEdit(op);
+                      setIsAddModalOpen(true);
+                    }}
+                    title="Edit Operation"
+                    className="px-3 py-1.5 text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 rounded-lg border border-blue-500/20 transition-colors text-sm font-medium flex items-center gap-1.5"
+                  >
+                    <Edit3 size={16} /> Edit
+                  </button>
 
                   {op.status !== 'Dropped' && (
                     <button 
@@ -358,9 +374,14 @@ export default function Settings() {
         />
       )}
 
+      {/* Add / Edit Operation Modal */}
       <AddOperationModal 
         isOpen={isAddModalOpen} 
-        onClose={() => setIsAddModalOpen(false)} 
+        operation={operationToEdit}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setOperationToEdit(null);
+        }} 
       />
 
     </motion.div>
