@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { 
   MapPin, DollarSign, Calendar, ExternalLink, Edit2, Trash2, 
-  Building2, Users, Globe, Target, AlertCircle, Briefcase, Clock
+  Users, Globe, AlertCircle, Briefcase, Clock, Building2
 } from 'lucide-react';
 import StatusBadge from './StatusBadge';
 
@@ -10,11 +10,11 @@ export default function JobCard({ job, onEdit, onDelete, onView }) {
   const getGradient = (name) => {
     const charCode = name.charCodeAt(0) || 0;
     const gradients = [
-      'from-blue-600 to-indigo-600',
-      'from-emerald-500 to-teal-600',
-      'from-amber-500 to-orange-600',
-      'from-rose-500 to-pink-600',
-      'from-purple-500 to-fuchsia-600'
+      'from-blue-500 to-cyan-400',
+      'from-emerald-500 to-teal-400',
+      'from-amber-500 to-orange-400',
+      'from-rose-500 to-pink-400',
+      'from-purple-500 to-indigo-400'
     ];
     return gradients[charCode % gradients.length];
   };
@@ -31,106 +31,130 @@ export default function JobCard({ job, onEdit, onDelete, onView }) {
 
   return (
     <motion.div 
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
-      whileHover={{ y: -5, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)' }}
+      whileHover={{ y: -4, transition: { duration: 0.2 } }}
       onClick={() => onView && onView(job)}
-      className="bg-white/5 backdrop-blur-xl border border-white/10 p-5 rounded-2xl group relative flex flex-col justify-between overflow-hidden shadow-lg transition-all cursor-pointer"
+      className="group relative bg-[#13151a] hover:bg-[#1a1d24] border border-white/5 hover:border-white/10 rounded-[20px] p-6 shadow-2xl transition-all duration-300 cursor-pointer overflow-hidden flex flex-col"
     >
-      {/* Priority Indicator Glow */}
-      {job.priority === 'High' && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500 to-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.8)]" />}
-      {job.priority === 'Medium' && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-400 to-orange-500 shadow-[0_0_10px_rgba(245,158,11,0.8)]" />}
+      {/* Soft radial glow behind the card on hover */}
+      <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
       
-      <div className="flex justify-between items-start mb-5">
+
+      {/* Header: Logo, Title, Company */}
+      <div className="relative flex justify-between items-start mb-6 z-10">
         <div className="flex gap-4 items-center">
           {job.company_logo ? (
-            <img src={`http://localhost:3001${job.company_logo}`} alt="Logo" className="w-14 h-14 rounded-2xl object-cover shadow-xl border border-white/10 bg-white/5" />
+            <img 
+              src={`http://localhost:3001${job.company_logo}`} 
+              alt="Logo" 
+              className="w-16 h-16 rounded-[14px] object-cover bg-white p-1 shadow-lg ring-1 ring-white/10" 
+            />
           ) : (
-            <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${getGradient(job.company)} flex items-center justify-center text-white font-bold text-2xl shadow-xl border border-white/10`}>
+            <div className={`w-16 h-16 rounded-[14px] bg-gradient-to-br ${getGradient(job.company)} flex items-center justify-center text-white font-bold text-2xl shadow-lg ring-1 ring-white/10`}>
               {job.company.charAt(0).toUpperCase()}
             </div>
           )}
-          <div>
-            <h3 className="font-heading font-bold text-lg text-white leading-tight mb-1">{job.role}</h3>
+          
+          <div className="flex flex-col justify-center">
+            <div className="flex items-center gap-2 mb-1">
+              <h3 className="font-heading font-bold text-xl text-white tracking-tight truncate max-w-[200px]">{job.role}</h3>
+              {job.priority === 'High' && (
+                <span className="relative flex h-2 w-2" title="High Priority">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)]"></span>
+                </span>
+              )}
+              {job.priority === 'Medium' && (
+                <span className="relative flex h-2 w-2" title="Medium Priority">
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"></span>
+                </span>
+              )}
+            </div>
             <div className="flex items-center gap-2">
-              <span className="text-gray-300 font-medium">{job.company}</span>
+              <span className="text-gray-400 font-medium flex items-center gap-1.5">
+                <Building2 size={14} className="opacity-70" />
+                {job.company}
+              </span>
               {job.application_type === 'Referral' && (
-                <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-bold uppercase tracking-wider border border-purple-500/30 flex items-center gap-1">
-                  <Users size={10} /> Referral
+                <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-400 text-[10px] font-bold uppercase tracking-widest border border-purple-500/20 ml-2">
+                  <Users size={10} /> Ref
                 </span>
               )}
             </div>
           </div>
         </div>
-        
-        {/* Actions (visible on hover) */}
-        <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+
+        {/* Hover Actions Pill */}
+        <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0 bg-[#232730] p-1.5 rounded-xl border border-white/10 shadow-xl">
           {job.url && (
-            <a href={job.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="p-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
+            <a href={job.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
               <ExternalLink size={16} />
             </a>
           )}
-          <button onClick={(e) => { e.stopPropagation(); onEdit(job); }} className="p-2 text-gray-400 hover:text-accent-blue bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
+          <button onClick={(e) => { e.stopPropagation(); onEdit(job); }} className="p-1.5 text-gray-400 hover:text-blue-400 rounded-lg hover:bg-blue-500/10 transition-colors">
             <Edit2 size={16} />
           </button>
-          <button onClick={(e) => { e.stopPropagation(); onDelete(job.id); }} className="p-2 text-gray-400 hover:text-accent-rose bg-white/5 hover:bg-white/10 rounded-xl transition-colors">
+          <button onClick={(e) => { e.stopPropagation(); onDelete(job.id); }} className="p-1.5 text-gray-400 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-colors">
             <Trash2 size={16} />
           </button>
         </div>
       </div>
 
-      {/* Badges Row */}
-      <div className="flex flex-wrap gap-2 mb-5">
-        {job.platform && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-medium">
-            <Globe size={14} /> {job.platform}
+      {/* Grid for details to look structured */}
+      <div className="grid grid-cols-2 gap-4 mb-6 z-10">
+        <div className="flex items-center gap-2.5 text-sm text-gray-300">
+          <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-400 border border-white/5">
+            <MapPin size={14} />
           </div>
-        )}
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
-          <Briefcase size={14} /> {job.job_type || 'Hybrid'}
-        </div>
-        {job.priority && (
-          <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${
-            job.priority === 'High' ? 'bg-red-500/10 border-red-500/20 text-red-400' :
-            job.priority === 'Medium' ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' :
-            'bg-gray-500/10 border-gray-500/20 text-gray-400'
-          }`}>
-            <AlertCircle size={14} /> {job.priority}
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-2.5 mb-5 flex-1">
-        <div className="flex items-center gap-2.5 text-sm text-gray-400 font-medium">
-          <MapPin size={16} className="text-gray-500" />
-          <span>{job.location || 'Location not specified'}</span>
+          <span className="font-medium truncate">{job.location || 'Remote'}</span>
         </div>
         
-        {(job.salary_type !== 'Range' || job.salary_min || job.salary_max) && (
-          <div className="flex items-center gap-2.5 text-sm text-gray-400 font-medium">
-            <DollarSign size={16} className="text-gray-500" />
-            <span>
-              {job.salary_type && job.salary_type !== 'Range' 
-                ? job.salary_type 
-                : `${job.salary_min ? `${sym}${(job.salary_min/1000).toFixed(0)}k` : '?'} - ${job.salary_max ? `${sym}${(job.salary_max/1000).toFixed(0)}k` : '?'}`
-              }
-            </span>
+        <div className="flex items-center gap-2.5 text-sm text-gray-300">
+          <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-400 border border-white/5">
+            <DollarSign size={14} />
+          </div>
+          <span className="font-medium truncate">
+            {job.salary_type && job.salary_type !== 'Range' 
+              ? job.salary_type 
+              : `${job.salary_min ? `${sym}${(job.salary_min/1000).toFixed(0)}k` : '?'} - ${job.salary_max ? `${sym}${(job.salary_max/1000).toFixed(0)}k` : '?'}`
+            }
+          </span>
+        </div>
+      </div>
+
+      {/* Clean Badges Row */}
+      <div className="flex flex-wrap gap-2 mb-6 z-10">
+        {job.platform && (
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#1a1d24] border border-white/5 text-gray-300 text-xs font-medium">
+            <Globe size={14} className="text-blue-400" /> {job.platform}
+          </div>
+        )}
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#1a1d24] border border-white/5 text-gray-300 text-xs font-medium">
+          <Briefcase size={14} className="text-emerald-400" /> {job.job_type || 'Hybrid'}
+        </div>
+        {job.priority && (
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#1a1d24] border border-white/5 text-gray-300 text-xs font-medium">
+            <AlertCircle size={14} className={job.priority === 'High' ? 'text-rose-400' : job.priority === 'Medium' ? 'text-amber-400' : 'text-gray-400'} /> 
+            {job.priority} Priority
           </div>
         )}
       </div>
 
-      <div className="flex items-center justify-between mt-auto pt-4 border-t border-white/10">
+      {/* Footer */}
+      <div className="flex items-center justify-between mt-auto pt-5 border-t border-white/5 z-10">
         <StatusBadge status={job.status} />
-        <div className="flex flex-col items-end gap-1">
-          <div className="flex items-center gap-1.5 text-xs text-gray-400 font-medium">
-            <Calendar size={12} className="text-gray-500" />
-            <span>{formatDate(job.applied_at) || 'Not applied'}</span>
+        
+        <div className="flex flex-col items-end gap-1.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500">
+            <Calendar size={12} />
+            {formatDate(job.applied_at) || 'Not applied'}
           </div>
           {job.deadline && (
-            <div className="flex items-center gap-1.5 text-xs text-rose-400 font-medium">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-500/80">
               <Clock size={12} />
-              <span>Due: {formatDate(job.deadline)}</span>
+              Due {formatDate(job.deadline)}
             </div>
           )}
         </div>
