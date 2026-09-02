@@ -1,6 +1,6 @@
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
-  PieChart, Pie, Cell, LineChart, Line, CartesianGrid 
+  PieChart, Pie, Cell, CartesianGrid, AreaChart, Area 
 } from 'recharts';
 
 const STATUS_COLORS = {
@@ -103,13 +103,44 @@ function EmptyChart({ message }) {
 }
 
 export function ApplicationsTimelineChart({ data }) {
-  if (!data || data.length === 0) return <EmptyChart message="No timeline data yet" />;
+  const today = new Date();
+  const currentMonth = today.getMonth();
+  const currentYear = today.getFullYear();
+  const currentDay = today.getDate();
 
-  // Format data for chart
-  const formattedData = data.map(item => ({
-    ...item,
-    formattedDate: new Date(item.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  }));
+  const formattedData = [];
+  for (let i = 1; i <= currentDay; i++) {
+    const d = new Date(currentYear, currentMonth, i);
+    const dateStr = [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, '0'),
+      String(d.getDate()).padStart(2, '0')
+    ].join('-');
+    // The database might store applied_at as full timestamp string, so we need to parse and sum counts for the matching day
+    const dailyCount = (data || []).reduce((acc, item) => {
+      if (!item.date) return acc;
+      const itemDate = new Date(item.date);
+      if (isNaN(itemDate.getTime())) return acc;
+      
+      if (
+        itemDate.getFullYear() === d.getFullYear() &&
+        itemDate.getMonth() === d.getMonth() &&
+        itemDate.getDate() === d.getDate()
+      ) {
+        return acc + item.count;
+      }
+      return acc;
+    }, 0);
+    
+    formattedData.push({
+      date: dateStr,
+      count: dailyCount,
+      formattedDate: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    });
+  }
+
+  const maxCount = Math.max(0, ...formattedData.map(item => item.count));
+  const yAxisMax = maxCount + 1;
 
   const CustomTimelineTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
@@ -126,7 +157,13 @@ export function ApplicationsTimelineChart({ data }) {
   return (
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={formattedData} margin={{ top: 20, right: 20, left: 0, bottom: 0 }}>
+        <AreaChart data={formattedData} margin={{ top: 20, right: 20, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#60A5FA" stopOpacity={0.8}/>
+              <stop offset="95%" stopColor="#60A5FA" stopOpacity={0}/>
+            </linearGradient>
+          </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
           <XAxis 
             dataKey="formattedDate" 
@@ -142,18 +179,22 @@ export function ApplicationsTimelineChart({ data }) {
             tickLine={false}
             axisLine={false}
             dx={-10}
+            domain={[0, yAxisMax]}
+            allowDecimals={false}
           />
           <Tooltip content={<CustomTimelineTooltip />} cursor={{ stroke: '#4B5563', strokeWidth: 1, strokeDasharray: '3 3' }} />
-          <Line 
+          <Area 
             type="monotone" 
             dataKey="count" 
-            stroke="#3B82F6" 
+            stroke="#1D4ED8" 
             strokeWidth={3}
-            dot={{ r: 4, fill: '#1F2937', stroke: '#3B82F6', strokeWidth: 2 }}
-            activeDot={{ r: 6, fill: '#3B82F6', stroke: '#fff', strokeWidth: 2 }}
+            fillOpacity={1}
+            fill="url(#colorCount)"
+            dot={{ r: 4, fill: '#1F2937', stroke: '#1D4ED8', strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: '#1D4ED8', stroke: '#fff', strokeWidth: 2 }}
             animationDuration={1500}
           />
-        </LineChart>
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   );

@@ -146,7 +146,7 @@ export default function Dashboard() {
         >
           <div className="flex items-center gap-2 mb-6">
             <LineChartIcon className="text-accent-blue" />
-            <h3 className="text-lg font-heading font-semibold text-white">Application Timeline</h3>
+            <h3 className="text-lg font-heading font-semibold text-white">Current Month's Applications</h3>
           </div>
           <ApplicationsTimelineChart data={stats?.applicationsTimeline} />
         </motion.div>
