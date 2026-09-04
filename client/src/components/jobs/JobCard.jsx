@@ -29,6 +29,14 @@ export default function JobCard({ job, onEdit, onDelete, onView }) {
   };
   const sym = currencySymbols[job.currency] || '$';
 
+  const isOutOfProcess = ['Rejected', 'Dropped', 'Accepted'].includes(job.status);
+  
+  const getRibbonColor = (status) => {
+    if (status === 'Rejected') return 'bg-rose-500 shadow-[0_0_15px_rgba(244,63,94,0.5)]';
+    if (status === 'Accepted') return 'bg-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.5)]';
+    return 'bg-gray-500 shadow-[0_0_15px_rgba(107,114,128,0.5)]';
+  };
+
   return (
     <motion.div 
       initial={{ opacity: 0, y: 10 }}
@@ -38,9 +46,19 @@ export default function JobCard({ job, onEdit, onDelete, onView }) {
       onClick={() => onView && onView(job)}
       className="group relative bg-[#13151a] hover:bg-[#1a1d24] border border-white/5 hover:border-white/10 rounded-[20px] p-6 shadow-2xl transition-all duration-300 cursor-pointer overflow-hidden flex flex-col"
     >
+      {/* Ribbon for out-of-process jobs */}
+      {isOutOfProcess && (
+        <div className="absolute -left-12 top-6 -rotate-45 z-20 w-40 text-center">
+          <div className={`text-[10px] font-bold text-white uppercase tracking-widest py-1 ${getRibbonColor(job.status)}`}>
+            {job.status}
+          </div>
+        </div>
+      )}
+
       {/* Soft radial glow behind the card on hover */}
       <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
       
+      <div className={`flex flex-col flex-1 transition-all ${isOutOfProcess ? 'opacity-50 grayscale' : ''}`}>
 
       {/* Header: Logo, Title, Company */}
       <div className="relative flex justify-between items-start mb-6 z-10">
@@ -60,17 +78,6 @@ export default function JobCard({ job, onEdit, onDelete, onView }) {
           <div className="flex flex-col justify-center">
             <div className="flex items-center gap-2 mb-1">
               <h3 className="font-heading font-bold text-xl text-white tracking-tight truncate max-w-[200px]">{job.role}</h3>
-              {job.priority === 'High' && (
-                <span className="relative flex h-2 w-2" title="High Priority">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)]"></span>
-                </span>
-              )}
-              {job.priority === 'Medium' && (
-                <span className="relative flex h-2 w-2" title="Medium Priority">
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"></span>
-                </span>
-              )}
             </div>
             <div className="flex items-center gap-2">
               <span className="text-gray-400 font-medium flex items-center gap-1.5">
@@ -158,6 +165,7 @@ export default function JobCard({ job, onEdit, onDelete, onView }) {
             </div>
           )}
         </div>
+      </div>
       </div>
     </motion.div>
   );

@@ -243,7 +243,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex justify-end">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 lg:p-8">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -251,11 +251,13 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
           onClick={onClose}
         />
 
-        {/* Drawer — does NOT propagate scroll to backdrop */}
+        {/* Modal Window */}
         <motion.div
-          initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
-          transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="relative w-full max-w-xl h-full bg-surface border-l border-white/10 shadow-2xl flex flex-col"
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+          className="relative w-full max-w-4xl max-h-full bg-surface border border-white/10 shadow-2xl flex flex-col rounded-2xl overflow-hidden"
           onClick={e => e.stopPropagation()}
         >
           {/* Header */}
@@ -351,7 +353,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
                 <MarkdownField
                   label={activeTab === 'DSA' ? 'Problem Description' : 'Requirements'}
                   icon={FileText}
-                  heightClass="h-32"
+                  heightClass="min-h-[150px]"
                   value={form.problem_description}
                   onChange={val => set('problem_description', val)}
                   placeholder="Paste problem description here..."
@@ -361,7 +363,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
                   <MarkdownField
                     label="Test Cases"
                     icon={CheckSquare}
-                    heightClass="h-24"
+                    heightClass="min-h-[100px]"
                     value={form.test_cases}
                     onChange={val => set('test_cases', val)}
                     placeholder="Input: ...\nOutput: ..."
@@ -402,7 +404,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
                   <AlignLeft size={14} /> {activeTab === 'DSA' ? 'Approach & Notes' : 'Notes'}
                 </label>
                 <textarea
-                  className="input-field w-full h-24 resize-y text-sm font-mono leading-relaxed"
+                  className="input-field w-full min-h-[100px] resize-y text-sm font-mono leading-relaxed"
                   placeholder={activeTab === 'DSA' ? 'Describe your approach, edge cases, key insights...' : 'Key thoughts...'}
                   value={activeTab === 'DSA' ? form.approach : form.notes}
                   onChange={e => set(activeTab === 'DSA' ? 'approach' : 'notes', e.target.value)}
@@ -413,7 +415,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
               <MarkdownField
                 label="Key Learnings"
                 icon={Lightbulb}
-                heightClass="h-32"
+                heightClass="min-h-[150px]"
                 value={form.key_learnings}
                 onChange={val => set('key_learnings', val)}
                 placeholder={`Paste LLM output or write your own...\n\n**Key insight:** ...\n- Point 1\n- Point 2`}

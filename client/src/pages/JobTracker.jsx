@@ -15,6 +15,9 @@ export default function JobTracker() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingJob, setEditingJob] = useState(null);
   const [viewingJob, setViewingJob] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('All');
+
+  const filteredJobs = statusFilter === 'All' ? jobs : jobs.filter(j => j.status === statusFilter);
 
   useEffect(() => {
     if (settings?.enable_global_tracker) {
@@ -77,10 +80,27 @@ export default function JobTracker() {
           <h1 className="text-3xl font-heading font-bold text-white mb-2">Job Tracker</h1>
           <p className="text-gray-400">Manage your job applications and interviews.</p>
         </div>
-        <button onClick={() => handleOpenForm()} className="btn-primary flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          Add Job
-        </button>
+        <div className="flex items-center gap-4">
+          <select 
+            className="btn-secondary appearance-none pr-8 cursor-pointer outline-none bg-no-repeat bg-[right_12px_center] bg-[length:16px_16px] bg-[url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"%239CA3AF\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"6 9 12 15 18 9\"></polyline></svg>')]"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="All">All Statuses</option>
+            <option value="Wishlist">Wishlist</option>
+            <option value="Applied">Applied</option>
+            <option value="Screening">Screening</option>
+            <option value="Interview">Interview</option>
+            <option value="Offer">Offer</option>
+            <option value="Accepted">Accepted</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Dropped">Dropped</option>
+          </select>
+          <button onClick={() => handleOpenForm()} className="btn-primary flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Add Job
+          </button>
+        </div>
       </header>
 
       {isLoading ? (
@@ -97,7 +117,7 @@ export default function JobTracker() {
             </div>
           ))}
         </div>
-      ) : jobs.length === 0 ? (
+      ) : filteredJobs.length === 0 ? (
         <div className="glass-panel p-12 text-center flex flex-col items-center justify-center">
           <div className="w-20 h-20 mb-6 bg-white/5 rounded-full flex items-center justify-center text-gray-500">
             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
@@ -109,7 +129,7 @@ export default function JobTracker() {
       ) : (
         <motion.div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <AnimatePresence>
-            {jobs.map(job => (
+            {filteredJobs.map(job => (
               <JobCard 
                 key={job.id} 
                 job={job} 

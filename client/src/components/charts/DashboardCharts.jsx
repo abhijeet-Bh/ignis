@@ -71,7 +71,8 @@ export function ApplicationFunnel({ data }) {
     { name: 'Applied', value: getCount('Applied') + getCount('Screening') + getCount('Interview') + getCount('Offer') + getCount('Rejected') + getCount('Accepted') },
     { name: 'Screening', value: getCount('Screening') + getCount('Interview') + getCount('Offer') + getCount('Accepted') },
     { name: 'Interview', value: getCount('Interview') + getCount('Offer') + getCount('Accepted') },
-    { name: 'Offer', value: getCount('Offer') + getCount('Accepted') }
+    { name: 'Offer', value: getCount('Offer') + getCount('Accepted') },
+    { name: 'Rejected', value: getCount('Rejected') }
   ].filter(d => d.value > 0);
 
   if (funnelData.length === 0) return <EmptyChart message="Apply to jobs to see funnel" />;

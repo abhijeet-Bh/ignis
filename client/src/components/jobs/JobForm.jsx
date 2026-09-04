@@ -120,7 +120,7 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex justify-end">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 lg:p-8">
         <motion.div 
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -128,9 +128,12 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
         />
         
         <motion.div
-          initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
-          transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="relative w-full max-w-md h-full bg-surface border-l border-white/10 shadow-2xl flex flex-col"
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+          className="relative w-full max-w-4xl max-h-full bg-surface border border-white/10 shadow-2xl flex flex-col rounded-2xl overflow-hidden"
+          onClick={e => e.stopPropagation()}
         >
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-white/5 bg-white/5">
@@ -425,7 +428,7 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
                 <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
                   <AlignLeft size={16} /> Notes
                 </label>
-                <textarea className="input-field w-full h-24 resize-none" placeholder="Interviewer names, thoughts, next steps..."
+                <textarea className="input-field w-full min-h-[150px] resize-y" placeholder="Interviewer names, thoughts, next steps..."
                   value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})} />
               </div>
             </div>

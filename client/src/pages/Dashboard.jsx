@@ -57,6 +57,10 @@ export default function Dashboard() {
   
   const nonWishlist = totalApplications - getCount('Wishlist');
 
+  const currentMonthStr = new Date().toISOString().substring(0, 7);
+  const thisMonthLearningTotal = dsaStats?.learningTimeline?.filter(d => d.date?.startsWith(currentMonthStr)).reduce((sum, item) => sum + item.count, 0) || 0;
+  const thisMonthAppsTotal = stats?.applicationsTimeline?.filter(d => d.date?.startsWith(currentMonthStr)).reduce((sum, item) => sum + item.count, 0) || 0;
+
   // Days left calculation
   const getDaysLeft = () => {
     if (!activeOp?.target_date) return null;
@@ -163,9 +167,15 @@ export default function Dashboard() {
           transition={{ delay: 0.40 }}
           className="glass-panel p-6 lg:col-span-2"
         >
-          <div className="flex items-center gap-2 mb-6">
-            <BookOpen className="text-emerald-400" />
-            <h3 className="text-lg font-heading font-semibold text-white">Current Month's Learning</h3>
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <BookOpen className="text-emerald-400" />
+              <h3 className="text-lg font-heading font-semibold text-white">Current Month's Learning</h3>
+            </div>
+            <div className="flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-lg shadow-sm">
+              <BookOpen size={14} className="text-emerald-400" />
+              <span className="text-sm font-bold text-emerald-400">{thisMonthLearningTotal}</span>
+            </div>
           </div>
           <LearningTimelineChart data={dsaStats?.learningTimeline} />
         </motion.div>
@@ -193,9 +203,15 @@ export default function Dashboard() {
           transition={{ delay: 0.45 }}
           className="glass-panel p-6 lg:col-span-2"
         >
-          <div className="flex items-center gap-2 mb-6">
-            <LineChartIcon className="text-accent-blue" />
-            <h3 className="text-lg font-heading font-semibold text-white">Current Month's Applications</h3>
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <LineChartIcon className="text-accent-blue" />
+              <h3 className="text-lg font-heading font-semibold text-white">Current Month's Applications</h3>
+            </div>
+            <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-500/10 border border-blue-500/20 rounded-lg shadow-sm">
+              <Send size={14} className="text-accent-blue" />
+              <span className="text-sm font-bold text-accent-blue">{thisMonthAppsTotal}</span>
+            </div>
           </div>
           <ApplicationsTimelineChart data={stats?.applicationsTimeline} />
         </motion.div>
