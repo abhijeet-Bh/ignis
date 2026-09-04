@@ -27,8 +27,8 @@ router.get('/', (req, res, next) => {
     // Create default if none exists
     if (!settings) {
       db.prepare(`
-        INSERT INTO user_settings (id, name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection) 
-        VALUES (1, 'Agent', 'Software Engineer', 'USD', 0, 0, '["LinkedIn", "GlassDoor", "CareerSite"]', 0, 1)
+        INSERT INTO user_settings (id, name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection, global_rating) 
+        VALUES (1, 'Agent', 'Software Engineer', 'USD', 0, 0, '["LinkedIn", "GlassDoor", "CareerSite"]', 0, 1, 1)
       `).run();
       settings = db.prepare('SELECT * FROM user_settings WHERE id = 1').get();
     }
@@ -50,8 +50,8 @@ router.get('/', (req, res, next) => {
 // PUT /api/settings - Update settings
 router.put('/', upload.single('profile_picture'), (req, res, next) => {
   try {
-    const { name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection } = req.body;
-    let updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ?, enable_global_tracker = ?, streak_protection = ?';
+    const { name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection, global_rating } = req.body;
+    let updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ?, enable_global_tracker = ?, streak_protection = ?, global_rating = ?';
     let params = [
       name, 
       title, 
@@ -59,7 +59,8 @@ router.put('/', upload.single('profile_picture'), (req, res, next) => {
       enable_company_logos === 'true' || enable_company_logos === true || enable_company_logos === '1' || enable_company_logos === 1 ? 1 : 0, 
       onboarding_completed === 'true' || onboarding_completed === true || onboarding_completed === '1' || onboarding_completed === 1 ? 1 : 0,
       enable_global_tracker === 'true' || enable_global_tracker === true || enable_global_tracker === '1' || enable_global_tracker === 1 ? 1 : 0,
-      streak_protection === 'true' || streak_protection === true || streak_protection === '1' || streak_protection === 1 || streak_protection === undefined ? 1 : 0
+      streak_protection === 'true' || streak_protection === true || streak_protection === '1' || streak_protection === 1 || streak_protection === undefined ? 1 : 0,
+      global_rating === 'true' || global_rating === true || global_rating === '1' || global_rating === 1 || global_rating === undefined ? 1 : 0
     ];
 
     if (platforms_list !== undefined) {

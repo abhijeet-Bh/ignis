@@ -69,46 +69,71 @@ router.get('/stats', (req, res, next) => {
     const { operation_id } = req.query;
     let filter = operation_id ? `WHERE operation_id = ${Number(operation_id)}` : '';
 
+    // Fetch streak_protection and global_rating setting
+    const settings = db.prepare('SELECT streak_protection, global_rating FROM user_settings WHERE id = 1').get() || { streak_protection: 1, global_rating: 1 };
+    const streakProtection = settings.streak_protection;
+    const globalRating = settings.global_rating;
+
     const total = db.prepare(`SELECT COUNT(*) as count FROM dsa_entries ${filter}`).get();
     const dsaTotal = db.prepare(`SELECT COUNT(*) as count FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} type = 'DSA' AND status = 'Solved'`).get();
-    const thisWeek = db.prepare(`SELECT COUNT(*) as count FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} solved_at >= date('now', '-7 days')`).get();
-    const avgRating = db.prepare(`SELECT AVG(rating) as avg FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} rating > 0 AND type = 'DSA'`).get();
-
-    // Fetch streak_protection setting
-    const settings = db.prepare('SELECT streak_protection FROM user_settings WHERE id = 1').get() || { streak_protection: 1 };
-    const streakProtection = settings.streak_protection;
+    const thisWeek = db.prepare(`SELECT COUNT(*) as count FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} date(solved_at, 'localtime') >= date('now', 'localtime', '-7 days')`).get();
+    
+    let avgRatingQuery = `SELECT AVG(rating) as avg FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} rating > 0`;
+    if (!globalRating) {
+      avgRatingQuery += ` AND type = 'DSA'`;
+    }
+    const avgRating = db.prepare(avgRatingQuery).get();
 
     // Get solved_at dates for streak calculation
-    let datesQuery = `SELECT DISTINCT date(solved_at) as day FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} solved_at IS NOT NULL AND solved_at != ''`;
+    let datesQuery = `SELECT DISTINCT date(solved_at, 'localtime') as day FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} solved_at IS NOT NULL AND solved_at != ''`;
     if (streakProtection) {
-      datesQuery += ` AND date(solved_at) = date(created_at)`;
+      datesQuery += ` AND date(solved_at, 'localtime') = date(created_at, 'localtime')`;
     }
     datesQuery += ` ORDER BY day DESC`;
     const dates = db.prepare(datesQuery).all();
 
-    // Calculate streak (consecutive days from today)
+    // Calculate streak (consecutive days from today or yesterday)
     let streak = 0;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    for (let i = 0; i < dates.length; i++) {
-      const d = new Date(dates[i].day);
-      d.setHours(0, 0, 0, 0);
-      const expected = new Date(today);
-      expected.setDate(today.getDate() - i);
-      if (d.getTime() === expected.getTime()) {
-        streak++;
-      } else {
-        break;
+    let streakAtRisk = false;
+    
+    if (dates.length > 0) {
+      const getLocalYYYYMMDD = (d) => {
+        const offset = d.getTimezoneOffset() * 60000;
+        return new Date(d.getTime() - offset).toISOString().split('T')[0];
+      };
+
+      const todayStr = getLocalYYYYMMDD(new Date());
+      let yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = getLocalYYYYMMDD(yesterday);
+
+      if (dates[0].day === todayStr) {
+        streakAtRisk = false;
+      } else if (dates[0].day === yesterdayStr) {
+        streakAtRisk = true;
+      }
+
+      if (dates[0].day === todayStr || dates[0].day === yesterdayStr) {
+        let expected = new Date(dates[0].day + "T00:00:00");
+        for (let i = 0; i < dates.length; i++) {
+          const d = new Date(dates[i].day + "T00:00:00");
+          if (d.getTime() === expected.getTime()) {
+            streak++;
+            expected.setDate(expected.getDate() - 1); // Move to the previous day
+          } else {
+            break;
+          }
+        }
       }
     }
 
     // Activity heatmap data — last 365 days
     const activity = db.prepare(`
-      SELECT date(solved_at) as day, COUNT(*) as count 
+      SELECT date(solved_at, 'localtime') as day, COUNT(*) as count 
       FROM dsa_entries 
       ${filter ? filter + ' AND' : 'WHERE'} solved_at IS NOT NULL AND solved_at != ''
-        AND solved_at >= date('now', '-365 days')
-      GROUP BY date(solved_at)
+        AND date(solved_at, 'localtime') >= date('now', 'localtime', '-365 days')
+      GROUP BY date(solved_at, 'localtime')
     `).all();
 
     // Learning timeline data for charts (raw date strings)
@@ -125,7 +150,7 @@ router.get('/stats', (req, res, next) => {
       SELECT type as name, COUNT(*) as value
       FROM dsa_entries
       ${filter ? filter + ' AND' : 'WHERE'} solved_at IS NOT NULL AND solved_at != ''
-        AND date(solved_at) >= date('now', 'start of month')
+        AND date(solved_at, 'localtime') >= date('now', 'localtime', 'start of month')
       GROUP BY type
     `).all();
 
@@ -133,8 +158,9 @@ router.get('/stats', (req, res, next) => {
       total: total.count,
       dsa_solved: dsaTotal.count,
       this_week: thisWeek.count,
-      streak,
       avg_rating: avgRating.avg ? Number(avgRating.avg).toFixed(1) : '0.0',
+      streak,
+      streak_at_risk: streakAtRisk,
       activity,
       learningTimeline,
       typeBreakdown

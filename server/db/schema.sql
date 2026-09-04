@@ -68,5 +68,6 @@ CREATE TABLE IF NOT EXISTS user_settings (
   onboarding_completed BOOLEAN DEFAULT 0,
   platforms_list TEXT DEFAULT '["LinkedIn", "GlassDoor", "CareerSite"]',
   enable_global_tracker BOOLEAN DEFAULT 0,
-  streak_protection BOOLEAN DEFAULT 1
+  streak_protection BOOLEAN DEFAULT 1,
+  global_rating BOOLEAN DEFAULT 1
 );

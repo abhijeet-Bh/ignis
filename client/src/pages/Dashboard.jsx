@@ -54,12 +54,20 @@ export default function Dashboard() {
   const totalApplications = stats ? stats.total : 0;
   const activeInterviews = getCount('Interview');
   const offers = getCount('Offer') + getCount('Accepted');
-  
-  const nonWishlist = totalApplications - getCount('Wishlist');
+  const today = new Date();
+  const currentMonth = today.getMonth();
+  const currentYear = today.getFullYear();
 
-  const currentMonthStr = new Date().toISOString().substring(0, 7);
-  const thisMonthLearningTotal = dsaStats?.learningTimeline?.filter(d => d.date?.startsWith(currentMonthStr)).reduce((sum, item) => sum + item.count, 0) || 0;
-  const thisMonthAppsTotal = stats?.applicationsTimeline?.filter(d => d.date?.startsWith(currentMonthStr)).reduce((sum, item) => sum + item.count, 0) || 0;
+  const isCurrentMonth = (dateStr) => {
+    if (!dateStr) return false;
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return false;
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+  };
+
+  const thisMonthLearningTotal = dsaStats?.learningTimeline?.filter(d => isCurrentMonth(d.date)).reduce((sum, item) => sum + item.count, 0) || 0;
+  const thisMonthAppsTotal = stats?.applicationsTimeline?.filter(d => isCurrentMonth(d.date)).reduce((sum, item) => sum + item.count, 0) || 0;
+  const nonWishlist = totalApplications - getCount('Wishlist');
 
   // Days left calculation
   const getDaysLeft = () => {

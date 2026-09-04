@@ -17,21 +17,61 @@ const TABS = [
   { key: 'Learning',     label: 'Learning Log',  icon: BookOpen,  color: 'text-emerald-400', activeGradient: 'from-emerald-500 to-teal-500',  bg: 'bg-emerald-500/10 border-emerald-500/30' },
 ];
 
+// ─── Countdown Timer ────────────────────────────────────────────────────────────
+
+function CountdownTimer() {
+  const [timeLeft, setTimeLeft] = useState('');
+  
+  useEffect(() => {
+    const calculateTimeLeft = () => {
+      const now = new Date();
+      const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+      const diff = endOfDay - now;
+      
+      if (diff <= 0) {
+        setTimeLeft('00:00:00');
+        return;
+      }
+      
+      const h = Math.floor((diff / (1000 * 60 * 60)) % 24).toString().padStart(2, '0');
+      const m = Math.floor((diff / 1000 / 60) % 60).toString().padStart(2, '0');
+      const s = Math.floor((diff / 1000) % 60).toString().padStart(2, '0');
+      
+      setTimeLeft(`${h}:${m}:${s}`);
+    };
+
+    calculateTimeLeft();
+    const interval = setInterval(calculateTimeLeft, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return <span>{timeLeft}</span>;
+}
+
 // ─── Stat Card ────────────────────────────────────────────────────────────────
 
-function StatCard({ icon: Icon, label, value, color, glow }) {
+function StatCard({ icon: Icon, label, value, color, glow, valueClass = "text-white", extraContent = null, showPulse = false }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -3 }}
-      className={`glass-panel px-5 py-4 flex items-center gap-4 border ${glow}`}
+      className={`glass-panel px-5 py-4 flex items-center gap-4 border relative overflow-hidden ${glow}`}
     >
+      {showPulse && (
+        <span className="absolute top-3 right-3 flex h-2.5 w-2.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+        </span>
+      )}
       <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center flex-shrink-0`}>
         <Icon size={20} className="text-white" />
       </div>
       <div>
-        <p className="text-2xl font-heading font-bold text-white leading-none">{value ?? '—'}</p>
+        <div className="flex items-center gap-2">
+          <p className={`text-2xl font-heading font-bold leading-none ${valueClass}`}>{value ?? '—'}</p>
+          {extraContent}
+        </div>
         <p className="text-xs text-gray-400 mt-0.5">{label}</p>
       </div>
     </motion.div>
@@ -130,7 +170,22 @@ export default function DSALog() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard icon={Trophy}    label="DSA Solved"  value={stats?.dsa_solved}  color="bg-gradient-to-br from-blue-500 to-cyan-500"    glow="border-blue-500/20" />
         <StatCard icon={Calendar}  label="This Week"   value={stats?.this_week}   color="bg-gradient-to-br from-purple-500 to-indigo-600" glow="border-purple-500/20" />
-        <StatCard icon={Flame}     label="Day Streak"  value={stats?.streak ? `${stats.streak}🔥` : '0'} color="bg-gradient-to-br from-orange-500 to-red-500" glow="border-orange-500/20" />
+        <StatCard 
+          icon={Flame}     
+          label="Day Streak"  
+          value={stats?.streak ? `${stats.streak}🔥` : '0'} 
+          color={stats?.streak_at_risk ? "bg-gradient-to-br from-red-500 to-rose-600" : (stats?.streak > 0 ? "bg-gradient-to-br from-emerald-500 to-teal-500" : "bg-gradient-to-br from-gray-500 to-gray-600")}
+          glow={stats?.streak_at_risk ? "border-red-500/30" : (stats?.streak > 0 ? "border-emerald-500/30" : "border-gray-500/20")}
+          valueClass={stats?.streak_at_risk ? "text-red-500" : (stats?.streak > 0 ? "text-emerald-500" : "text-white")}
+          extraContent={
+            stats?.streak_at_risk && (
+              <span className="text-[10px] uppercase font-bold text-red-400 bg-red-500/10 px-2 py-0.5 rounded-full whitespace-nowrap">
+                Breaks in <CountdownTimer />
+              </span>
+            )
+          }
+          showPulse={!!stats?.streak_at_risk}
+        />
         <StatCard icon={Star}      label="Avg Rating"  value={stats?.avg_rating}  color="bg-gradient-to-br from-amber-500 to-orange-500"  glow="border-amber-500/20" />
       </div>
 

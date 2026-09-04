@@ -8,10 +8,16 @@ export default function ActivityHeatmap({ activity = [] }) {
 
     const days = [];
     const today = new Date();
+    
+    const getLocalYYYYMMDD = (d) => {
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - offset).toISOString().split('T')[0];
+    };
+
     for (let i = 364; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      const key = d.toISOString().split('T')[0];
+      const key = getLocalYYYYMMDD(d);
       days.push({ date: key, count: actMap[key] || 0, dayOfWeek: d.getDay() });
     }
 
