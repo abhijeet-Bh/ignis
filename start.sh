@@ -22,17 +22,27 @@ cleanup() {
 # Trap SIGINT (Ctrl+C)
 trap cleanup SIGINT
 
-# 1. Install Backend Dependencies
-echo "📦 Installing backend dependencies..."
-cd server
-npm install
-cd ..
+# 1. Install Backend Dependencies (if missing or package.json updated)
+if [ ! -d "server/node_modules" ] || [ "server/package.json" -nt "server/node_modules" ]; then
+  echo "📦 Installing backend dependencies (new/missing packages detected)..."
+  cd server
+  npm install
+  touch node_modules # Updates the directory timestamp to match/exceed package.json
+  cd ..
+else
+  echo "⚡ Backend dependencies up to date, skipping..."
+fi
 
-# 2. Install Frontend Dependencies
-echo "📦 Installing frontend dependencies..."
-cd client
-npm install
-cd ..
+# 2. Install Frontend Dependencies (if missing or package.json updated)
+if [ ! -d "client/node_modules" ] || [ "client/package.json" -nt "client/node_modules" ]; then
+  echo "📦 Installing frontend dependencies (new/missing packages detected)..."
+  cd client
+  npm install
+  touch node_modules # Updates the directory timestamp to match/exceed package.json
+  cd ..
+else
+  echo "⚡ Frontend dependencies up to date, skipping..."
+fi
 
 # 3. Start Backend Server
 echo "⚙️ Starting Backend server on port 3001..."
@@ -53,7 +63,13 @@ sleep 3
 
 # 5. Open Browser (macOS)
 echo "🌐 Opening browser..."
-open http://localhost:5173
+URL="http://localhost:5173"
+
+# if ! open -a "Google Chrome" "$URL" 2>/dev/null; then
+#   open "$URL"
+# fi
+
+open "$URL"
 
 echo "✅ Ignis is running!"
 echo "Press Ctrl+C to stop both servers."

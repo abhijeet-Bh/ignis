@@ -35,6 +35,7 @@ export default function Settings() {
   const [baseCurrency, setBaseCurrency] = useState('USD');
   const [enableLogos, setEnableLogos] = useState(false);
   const [enableGlobalTracker, setEnableGlobalTracker] = useState(false);
+  const [streakProtection, setStreakProtection] = useState(true);
   const [platformsList, setPlatformsList] = useState([]);
   const [newPlatform, setNewPlatform] = useState('');
   const [previewImage, setPreviewImage] = useState(null);
@@ -57,6 +58,7 @@ export default function Settings() {
       setBaseCurrency(settings.base_currency || 'USD');
       setEnableLogos(Boolean(settings.enable_company_logos));
       setEnableGlobalTracker(Boolean(settings.enable_global_tracker));
+      setStreakProtection(settings.streak_protection !== 0); // Default to true if undefined or 1
       setPlatformsList(settings.platforms_list || ["LinkedIn", "GlassDoor", "CareerSite"]);
       if (settings.profile_picture) {
         setPreviewImage(`http://localhost:3001${settings.profile_picture}`);
@@ -93,6 +95,7 @@ export default function Settings() {
     formData.append('base_currency', baseCurrency);
     formData.append('enable_company_logos', enableLogos);
     formData.append('enable_global_tracker', enableGlobalTracker);
+    formData.append('streak_protection', streakProtection);
     formData.append('onboarding_completed', settings.onboarding_completed);
     formData.append('platforms_list', JSON.stringify(platformsList));
     if (file) {
@@ -232,6 +235,16 @@ export default function Settings() {
                 <div className="h-10 flex items-center justify-between px-4 bg-black/20 rounded-xl border border-white/5">
                   <span className="text-sm text-gray-300">Enable</span>
                   <CustomToggle checked={enableGlobalTracker} onChange={setEnableGlobalTracker} />
+                </div>
+              </div>
+
+              <div className="flex flex-col">
+                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                  <Globe size={16} /> Streak Protection
+                </label>
+                <div className="h-10 flex items-center justify-between px-4 bg-black/20 rounded-xl border border-white/5">
+                  <span className="text-sm text-gray-300">Enable</span>
+                  <CustomToggle checked={streakProtection} onChange={setStreakProtection} />
                 </div>
               </div>
             </div>

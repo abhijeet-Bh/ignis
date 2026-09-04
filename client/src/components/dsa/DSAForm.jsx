@@ -508,7 +508,6 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
                     asSingle={true}
                     value={{ startDate: form.solved_at, endDate: form.solved_at }}
                     onChange={val => set('solved_at', val?.startDate || '')}
-                    minDate={new Date()}
                     inputClassName="input-field w-full text-sm"
                     displayFormat="DD/MM/YYYY"
                     primaryColor="blue"

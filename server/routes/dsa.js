@@ -74,8 +74,17 @@ router.get('/stats', (req, res, next) => {
     const thisWeek = db.prepare(`SELECT COUNT(*) as count FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} solved_at >= date('now', '-7 days')`).get();
     const avgRating = db.prepare(`SELECT AVG(rating) as avg FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} rating > 0 AND type = 'DSA'`).get();
 
+    // Fetch streak_protection setting
+    const settings = db.prepare('SELECT streak_protection FROM user_settings WHERE id = 1').get() || { streak_protection: 1 };
+    const streakProtection = settings.streak_protection;
+
     // Get solved_at dates for streak calculation
-    const dates = db.prepare(`SELECT DISTINCT date(solved_at) as day FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} solved_at IS NOT NULL AND solved_at != '' ORDER BY day DESC`).all();
+    let datesQuery = `SELECT DISTINCT date(solved_at) as day FROM dsa_entries ${filter ? filter + ' AND' : 'WHERE'} solved_at IS NOT NULL AND solved_at != ''`;
+    if (streakProtection) {
+      datesQuery += ` AND date(solved_at) = date(created_at)`;
+    }
+    datesQuery += ` ORDER BY day DESC`;
+    const dates = db.prepare(datesQuery).all();
 
     // Calculate streak (consecutive days from today)
     let streak = 0;
