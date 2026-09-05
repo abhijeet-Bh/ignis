@@ -65,11 +65,11 @@ sleep 3
 echo "🌐 Opening browser..."
 URL="http://localhost:5173"
 
-# if ! open -a "Google Chrome" "$URL" 2>/dev/null; then
-#   open "$URL"
-# fi
+if ! open -a "Google Chrome" "$URL" 2>/dev/null; then
+  open "$URL"
+fi
 
-open "$URL"
+# open "$URL"
 
 echo "✅ Ignis is running!"
 echo "Press Ctrl+C to stop both servers."

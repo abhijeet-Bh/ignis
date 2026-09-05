@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Camera, User, Briefcase, Coins, Building, Save, Target, Trash2, ShieldAlert, Plus, X, Globe, Edit3, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useSettingsStore from '../store/useSettingsStore';
@@ -39,6 +39,10 @@ export default function Settings() {
   const [globalRating, setGlobalRating] = useState(true);
   const [platformsList, setPlatformsList] = useState([]);
   const [newPlatform, setNewPlatform] = useState('');
+  const [userExperienceYears, setUserExperienceYears] = useState('');
+  const [userExperienceMonths, setUserExperienceMonths] = useState('');
+  const [userSkills, setUserSkills] = useState([]);
+  const [newSkill, setNewSkill] = useState('');
   const [previewImage, setPreviewImage] = useState(null);
   const [file, setFile] = useState(null);
   
@@ -61,6 +65,17 @@ export default function Settings() {
       setEnableGlobalTracker(Boolean(settings.enable_global_tracker));
       setStreakProtection(settings.streak_protection !== 0); // Default to true if undefined or 1
       setGlobalRating(settings.global_rating !== 0);
+      if (settings.user_experience !== undefined && settings.user_experience !== null && settings.user_experience !== '') {
+        const exp = parseFloat(settings.user_experience);
+        const y = Math.floor(exp);
+        const m = Math.round((exp - y) * 12);
+        setUserExperienceYears(y === 0 && m === 0 ? '' : y);
+        setUserExperienceMonths(y === 0 && m === 0 ? '' : m);
+      } else {
+        setUserExperienceYears('');
+        setUserExperienceMonths('');
+      }
+      setUserSkills(settings.user_skills || []);
       setPlatformsList(settings.platforms_list || ["LinkedIn", "GlassDoor", "CareerSite"]);
       if (settings.profile_picture) {
         setPreviewImage(`http://localhost:3001${settings.profile_picture}`);
@@ -89,6 +104,17 @@ export default function Settings() {
     setPlatformsList(platformsList.filter(p => p !== platformToRemove));
   };
 
+  const handleAddSkill = () => {
+    if (newSkill.trim() && !userSkills.includes(newSkill.trim())) {
+      setUserSkills([...userSkills, newSkill.trim()]);
+      setNewSkill('');
+    }
+  };
+
+  const handleRemoveSkill = (skillToRemove) => {
+    setUserSkills(userSkills.filter(s => s !== skillToRemove));
+  };
+
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     const formData = new FormData();
@@ -99,6 +125,12 @@ export default function Settings() {
     formData.append('enable_global_tracker', enableGlobalTracker);
     formData.append('streak_protection', streakProtection);
     formData.append('global_rating', globalRating);
+    const expY = parseInt(userExperienceYears) || 0;
+    const expM = parseInt(userExperienceMonths) || 0;
+    const totalExp = expY + (expM / 12);
+    formData.append('user_experience', totalExp > 0 ? totalExp.toFixed(2) : '');
+    
+    formData.append('user_skills', JSON.stringify(userSkills));
     formData.append('onboarding_completed', settings.onboarding_completed);
     formData.append('platforms_list', JSON.stringify(platformsList));
     if (file) {
@@ -198,6 +230,61 @@ export default function Settings() {
                   </label>
                   <input type="text" className="input-field w-full" value={title} onChange={e => setTitle(e.target.value)} required />
                 </div>
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Target size={16} /> Total Experience
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="flex-1 relative">
+                      <input type="number" min="0" max="50" className="input-field w-full pr-12" placeholder="0" value={userExperienceYears} onChange={e => setUserExperienceYears(e.target.value)} />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-bold">YRS</span>
+                    </div>
+                    <div className="flex-1 relative">
+                      <input type="number" min="0" max="11" className="input-field w-full pr-12" placeholder="0" value={userExperienceMonths} onChange={e => {
+                        let val = parseInt(e.target.value);
+                        if (val > 11) val = 11;
+                        if (val < 0) val = 0;
+                        setUserExperienceMonths(isNaN(val) ? '' : val);
+                      }} />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-bold">MOS</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* User Skills Section */}
+            <div>
+              <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-2">
+                <Target size={16} /> My Skills
+              </label>
+              <div className="flex flex-wrap gap-2 mb-3 bg-black/20 p-4 rounded-xl border border-white/5 min-h-[60px]">
+                <AnimatePresence>
+                  {userSkills.map(s => (
+                    <motion.span 
+                      key={s} 
+                      initial={{ scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.8, opacity: 0 }}
+                      className="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-lg text-sm flex items-center gap-2 font-medium"
+                    >
+                      {s}
+                      <button type="button" onClick={() => handleRemoveSkill(s)} className="hover:text-white transition-colors"><X size={14} /></button>
+                    </motion.span>
+                  ))}
+                  {userSkills.length === 0 && <span className="text-gray-500 text-sm italic py-1">No skills added yet</span>}
+                </AnimatePresence>
+              </div>
+              <div className="flex gap-2">
+                <input 
+                  type="text" 
+                  value={newSkill}
+                  onChange={(e) => setNewSkill(e.target.value)}
+                  onKeyDown={(e) => { if(e.key === 'Enter') { e.preventDefault(); handleAddSkill(); } }}
+                  placeholder="E.g., React, Python, AWS..." 
+                  className="input-field flex-1" 
+                />
+                <button type="button" onClick={handleAddSkill} className="btn-secondary px-6">Add</button>
               </div>
             </div>
           </div>

@@ -19,6 +19,11 @@ CREATE TABLE IF NOT EXISTS jobs (
   application_type TEXT DEFAULT 'Normal', -- Normal | Referral
   referrer_name TEXT,
   platform    TEXT DEFAULT 'LinkedIn',
+  job_id      TEXT,
+  experience_min REAL,
+  experience_max REAL,
+  skills      TEXT,
+  confidence  INTEGER,
   created_at  TEXT DEFAULT (datetime('now')),
   updated_at  TEXT DEFAULT (datetime('now'))
 );
@@ -69,5 +74,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
   platforms_list TEXT DEFAULT '["LinkedIn", "GlassDoor", "CareerSite"]',
   enable_global_tracker BOOLEAN DEFAULT 0,
   streak_protection BOOLEAN DEFAULT 1,
-  global_rating BOOLEAN DEFAULT 1
+  global_rating BOOLEAN DEFAULT 1,
+  user_experience INTEGER,
+  user_skills TEXT DEFAULT '[]'
 );

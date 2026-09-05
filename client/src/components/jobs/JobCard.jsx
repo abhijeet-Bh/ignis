@@ -1,11 +1,16 @@
 import { motion } from 'framer-motion';
 import { 
   MapPin, DollarSign, Calendar, ExternalLink, Edit2, Trash2, 
-  Users, Globe, AlertCircle, Briefcase, Clock, Building2
+  Users, Globe, AlertCircle, Briefcase, Clock, Building2, Target
 } from 'lucide-react';
 import StatusBadge from './StatusBadge';
+import useSettingsStore from '../../store/useSettingsStore';
+import { calculateMatch, getMatchColor } from '../../utils/matchUtils';
 
 export default function JobCard({ job, onEdit, onDelete, onView }) {
+  const { settings } = useSettingsStore();
+  const { hasMatchData, overallMatch } = calculateMatch(job, settings);
+
   // Generate a random gradient based on company name for the avatar
   const getGradient = (name) => {
     const charCode = name.charCodeAt(0) || 0;
@@ -145,6 +150,31 @@ export default function JobCard({ job, onEdit, onDelete, onView }) {
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#1a1d24] border border-white/5 text-gray-300 text-xs font-medium">
             <AlertCircle size={14} className={job.priority === 'High' ? 'text-rose-400' : job.priority === 'Medium' ? 'text-amber-400' : 'text-gray-400'} /> 
             {job.priority} Priority
+          </div>
+        )}
+        {hasMatchData && (
+          <div className="w-full mt-2 bg-[#1a1d24] border border-white/5 rounded-xl p-3 pb-5">
+            <div className="flex justify-between items-center mb-3">
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Match Score</span>
+            </div>
+            <div className="relative mx-2">
+              {/* Full gradient bar */}
+              <div className="w-full h-1.5 bg-gradient-to-r from-rose-500 via-amber-500 to-emerald-500 rounded-full shadow-inner" />
+              
+              {/* Pointer */}
+              <div 
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center transition-all duration-1000 ease-out z-10"
+                style={{ left: `${overallMatch}%` }}
+              >
+                <div className="w-3 h-3 bg-white rounded-full border-[3px] border-[#1a1d24] shadow-[0_0_10px_rgba(255,255,255,0.4)]" />
+                <div className="absolute top-4 flex flex-col items-center">
+                  <div className="w-0 h-0 border-l-[3px] border-l-transparent border-r-[3px] border-r-transparent border-b-[4px] border-b-gray-800" />
+                  <div className="bg-gray-800 text-white text-[9px] font-bold px-1.5 py-0.5 rounded border border-white/10 shadow-xl">
+                    {overallMatch}%
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>

@@ -2,11 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, Building2, Briefcase, MapPin, DollarSign, Calendar, 
-  Link as LinkIcon, AlignLeft, Target, AlertCircle, Clock, Image as ImageIcon, Users, Globe 
+  Link as LinkIcon, AlignLeft, Target, AlertCircle, Clock, Image as ImageIcon, Users, Globe, Star
 } from 'lucide-react';
-import useSettingsStore from '../../../src/store/useSettingsStore';
-import useOperationStore from '../../../src/store/useOperationStore';
+import useSettingsStore from '../../store/useSettingsStore';
+import useOperationStore from '../../store/useOperationStore';
 import Datepicker from "react-tailwindcss-datepicker";
+import LogoPickerModal from './LogoPickerModal';
+import toast from 'react-hot-toast';
 
 const CustomSwitch = ({ checked, onChange, label }) => (
   <button 
@@ -27,7 +29,7 @@ const CustomSwitch = ({ checked, onChange, label }) => (
 );
 
 export default function JobForm({ job, isOpen, onClose, onSubmit }) {
-  const { settings } = useSettingsStore();
+  const { settings, updateSettings } = useSettingsStore();
   const { operations, activeOperationId } = useOperationStore();
   const fileInputRef = useRef(null);
   
@@ -49,14 +51,24 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
     operation_id: '',
     application_type: 'Normal',
     referrer_name: '',
-    platform: 'LinkedIn'
+    platform: 'LinkedIn',
+    job_id: '',
+    experience_min: '',
+    experience_max: '',
+    skills: [],
+    confidence: 0
   });
 
+  const [newSkill, setNewSkill] = useState('');
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
+  const [logoSource, setLogoSource] = useState('upload'); // 'upload' or 'library'
+  const [isLogoPickerOpen, setIsLogoPickerOpen] = useState(false);
+  const initializedRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !initializedRef.current) {
+      initializedRef.current = true;
       document.body.style.overflow = 'hidden';
       if (job) {
         setFormData({
@@ -67,19 +79,32 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
           notes: job.notes || '', priority: job.priority || 'Medium', applied_at: job.applied_at || '',
           deadline: job.deadline || '', operation_id: job.operation_id || activeOperationId || '',
           application_type: job.application_type || 'Normal', referrer_name: job.referrer_name || '',
-          platform: job.platform || 'LinkedIn'
+          platform: job.platform || 'LinkedIn', job_id: job.job_id || '', 
+          experience_min: job.experience_min !== null ? job.experience_min : '',
+          experience_max: job.experience_max !== null ? job.experience_max : '',
+          skills: (typeof job.skills === 'string' ? JSON.parse(job.skills || '[]') : job.skills) || [], 
+          confidence: job.confidence || 0
         });
         setLogoPreview(job.company_logo ? `http://localhost:3001${job.company_logo}` : null);
+        if (job.company_logo && !job.company_logo.startsWith('blob:')) {
+          setLogoSource('library');
+        } else {
+          setLogoSource('upload');
+        }
       } else {
         setFormData({
           company: '', role: '', status: 'Wishlist', location: '', job_type: 'Hybrid',
           salary_min: '', salary_max: '', salary_type: 'Range', currency: settings?.base_currency || 'USD', url: '', notes: '', priority: 'Medium', applied_at: '', deadline: '', operation_id: activeOperationId || '',
-          application_type: 'Normal', referrer_name: '', platform: 'LinkedIn'
+          application_type: 'Normal', referrer_name: '', platform: 'LinkedIn',
+          job_id: '', experience_min: '', experience_max: '', skills: [], confidence: 0
         });
         setLogoPreview(null);
+        setLogoSource('upload');
       }
       setLogoFile(null);
-    } else {
+      setNewSkill('');
+    } else if (!isOpen) {
+      initializedRef.current = false;
       document.body.style.overflow = '';
     }
     return () => { document.body.style.overflow = ''; };
@@ -87,38 +112,65 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
 
   if (!isOpen) return null;
 
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
+  const handleSelectLogo = ({ type, file, preview }) => {
+    setLogoSource(type);
+    setLogoPreview(preview);
+    if (type === 'upload' && file) {
       setLogoFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => setLogoPreview(reader.result);
-      reader.readAsDataURL(file);
     }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    
-    // We send FormData so we can support file uploads
     const data = new FormData();
     Object.keys(formData).forEach(key => {
-      // Don't send empty strings for nullable fields
-      if (formData[key] !== '' && formData[key] !== null) {
+      if (key === 'skills') {
+        data.append(key, JSON.stringify(formData[key]));
+      } else if (formData[key] !== null && formData[key] !== undefined && formData[key] !== '') {
         data.append(key, formData[key]);
-      } else {
-        data.append(key, 'null'); // Backend handles parsing string 'null'
       }
     });
 
-    if (logoFile) {
-      data.append('company_logo', logoFile);
+    if (logoSource === 'upload' && logoFile) {
+      data.append('company_logo_file', logoFile);
+    } else if (logoSource === 'library' && logoPreview) {
+      const path = logoPreview.replace('http://localhost:3001', '');
+      data.append('company_logo', path);
     }
 
     onSubmit(data);
   };
 
+  const handleAddSkill = () => {
+    if (newSkill.trim() && !formData.skills.includes(newSkill.trim())) {
+      setFormData(prev => ({ ...prev, skills: [...prev.skills, newSkill.trim()] }));
+      setNewSkill('');
+    }
+  };
+
+  const handleAddSkillToBoth = async () => {
+    if (newSkill.trim() && !formData.skills.includes(newSkill.trim())) {
+      const skillName = newSkill.trim();
+      setFormData(prev => ({ ...prev, skills: [...prev.skills, skillName] }));
+      
+      const userSkillsStr = settings?.user_skills || '[]';
+      let userSkills = typeof userSkillsStr === 'string' ? JSON.parse(userSkillsStr) : userSkillsStr;
+      
+      if (!userSkills.includes(skillName)) {
+        await updateSettings({ ...settings, user_skills: [...userSkills, skillName] });
+        toast.success(`Added ${skillName} to your profile!`);
+      }
+      
+      setNewSkill('');
+    }
+  };
+
+  const handleRemoveSkill = (skillToRemove) => {
+    setFormData(prev => ({ ...prev, skills: prev.skills.filter(s => s !== skillToRemove) }));
+  };
+
   return (
+    <>
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 lg:p-8">
         <motion.div 
@@ -154,21 +206,21 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
               
               <div className="flex gap-4">
                 {settings?.enable_company_logos ? (
-                  <div className="flex-none">
+                  <div className="shrink-0">
                     <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
-                       Logo
+                      <ImageIcon size={16} /> Company Logo
                     </label>
                     <div 
-                      onClick={() => fileInputRef.current?.click()}
-                      className="w-14 h-14 rounded-xl bg-white/5 border border-dashed border-white/20 flex flex-col items-center justify-center cursor-pointer hover:border-accent-blue transition-all overflow-hidden relative group"
+                      onClick={() => setIsLogoPickerOpen(true)}
+                      className="w-[42px] h-[42px] rounded-lg bg-black/20 border border-white/10 flex items-center justify-center cursor-pointer hover:border-accent-blue hover:bg-white/5 transition-all overflow-hidden relative group"
+                      title="Select Logo"
                     >
                       {logoPreview ? (
-                        <img src={logoPreview} alt="Logo" className="w-full h-full object-cover" />
+                        <img src={logoPreview} alt="Logo" className="w-full h-full object-contain bg-white/5" />
                       ) : (
-                        <ImageIcon size={20} className="text-gray-500" />
+                        <ImageIcon size={18} className="text-gray-500 group-hover:text-accent-blue transition-colors" />
                       )}
                     </div>
-                    <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageChange} />
                   </div>
                 ) : null}
 
@@ -212,6 +264,101 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Globe size={16} /> Job ID (Optional)
+                  </label>
+                  <input type="text" className="input-field w-full" placeholder="e.g. REQ-1234"
+                    value={formData.job_id} onChange={e => setFormData({...formData, job_id: e.target.value})} />
+                </div>
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Clock size={16} /> Required Experience (Years)
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="flex-1 relative">
+                      <input type="number" min="0" max="50" step="0.1" className="input-field w-full pr-12" placeholder="Min"
+                        value={formData.experience_min} onChange={e => setFormData({...formData, experience_min: e.target.value})} />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-bold">MIN</span>
+                    </div>
+                    <div className="flex-1 relative">
+                      <input type="number" min="0" max="50" step="0.1" className="input-field w-full pr-12" placeholder="Max"
+                        value={formData.experience_max} onChange={e => setFormData({...formData, experience_max: e.target.value})} />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-bold">MAX</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-2">
+                  <Target size={16} /> Required Skills
+                </label>
+                <div className="flex flex-wrap gap-2 mb-3 bg-black/20 p-3 rounded-xl border border-white/5 min-h-[50px]">
+                  <AnimatePresence>
+                    {formData.skills.map(s => (
+                      <motion.span 
+                        key={s} 
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.8, opacity: 0 }}
+                        className="px-2 py-1 bg-accent-blue/10 text-accent-blue border border-accent-blue/20 rounded-md text-xs flex items-center gap-1.5 font-medium"
+                      >
+                        {s}
+                        <button type="button" onClick={() => handleRemoveSkill(s)} className="hover:text-white transition-colors"><X size={12} /></button>
+                      </motion.span>
+                    ))}
+                    {formData.skills.length === 0 && <span className="text-gray-500 text-xs py-1">No skills added</span>}
+                  </AnimatePresence>
+                </div>
+                <div className="flex gap-2">
+                  <input 
+                    type="text" 
+                    value={newSkill}
+                    onChange={(e) => setNewSkill(e.target.value)}
+                    onKeyDown={(e) => { 
+                      if(e.key === 'Enter') { 
+                        e.preventDefault(); 
+                        if (e.shiftKey) {
+                          handleAddSkillToBoth();
+                        } else {
+                          handleAddSkill(); 
+                        }
+                      } 
+                    }}
+                    placeholder="E.g., React, Python..." 
+                    className="input-field flex-1 text-sm py-2" 
+                  />
+                  <button type="button" onClick={handleAddSkill} className="btn-secondary px-3 text-sm">Add</button>
+                  <button type="button" onClick={handleAddSkillToBoth} className="btn-primary px-3 text-sm whitespace-nowrap" title="Shift + Enter">Add in Profile + Job</button>
+                </div>
+              </div>
+
+              <div>
+                <label className="flex items-center justify-between text-sm font-medium text-gray-400 mb-2">
+                  <span className="flex items-center gap-1.5"><Star size={16} /> Confidence Rating</span>
+                  <span className="text-accent-blue font-bold">{formData.confidence}/5</span>
+                </label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map(star => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setFormData({...formData, confidence: formData.confidence === star ? 0 : star})}
+                      className="focus:outline-none transition-transform hover:scale-110"
+                    >
+                      <Star 
+                        size={28} 
+                        fill={star <= formData.confidence ? '#F59E0B' : 'transparent'} 
+                        className={star <= formData.confidence ? 'text-amber-500' : 'text-gray-600'} 
+                      />
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-gray-500 mt-2">Rate how confident you are in your match for this role.</p>
               </div>
             </div>
 
@@ -440,8 +587,18 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
             <button type="button" onClick={onClose} className="btn-secondary flex-1">Cancel</button>
             <button type="submit" onClick={handleSubmit} className="btn-primary flex-1">Save Application</button>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+          </motion.div>
+        </div>
+      </AnimatePresence>
+
+      {settings?.enable_company_logos && (
+        <LogoPickerModal 
+          isOpen={isLogoPickerOpen}
+          onClose={() => setIsLogoPickerOpen(false)}
+          onSelectLogo={handleSelectLogo}
+          currentLogoPreview={logoPreview}
+        />
+      )}
+    </>
   );
 }

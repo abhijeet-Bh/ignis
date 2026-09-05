@@ -41,6 +41,14 @@ router.get('/', (req, res, next) => {
       }
     }
     
+    if (settings && settings.user_skills) {
+      try {
+        settings.user_skills = JSON.parse(settings.user_skills);
+      } catch (e) {
+        settings.user_skills = [];
+      }
+    }
+    
     res.json(settings);
   } catch (error) {
     next(error);
@@ -50,7 +58,7 @@ router.get('/', (req, res, next) => {
 // PUT /api/settings - Update settings
 router.put('/', upload.single('profile_picture'), (req, res, next) => {
   try {
-    const { name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection, global_rating } = req.body;
+    const { name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection, global_rating, user_experience, user_skills } = req.body;
     let updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ?, enable_global_tracker = ?, streak_protection = ?, global_rating = ?';
     let params = [
       name, 
@@ -62,6 +70,16 @@ router.put('/', upload.single('profile_picture'), (req, res, next) => {
       streak_protection === 'true' || streak_protection === true || streak_protection === '1' || streak_protection === 1 || streak_protection === undefined ? 1 : 0,
       global_rating === 'true' || global_rating === true || global_rating === '1' || global_rating === 1 || global_rating === undefined ? 1 : 0
     ];
+
+    if (user_experience !== undefined) {
+      updateQuery += ', user_experience = ?';
+      params.push(user_experience ? Number(user_experience) : null);
+    }
+
+    if (user_skills !== undefined) {
+      updateQuery += ', user_skills = ?';
+      params.push(typeof user_skills === 'string' ? user_skills : JSON.stringify(user_skills));
+    }
 
     if (platforms_list !== undefined) {
       updateQuery += ', platforms_list = ?';
@@ -83,6 +101,13 @@ router.put('/', upload.single('profile_picture'), (req, res, next) => {
         updatedSettings.platforms_list = JSON.parse(updatedSettings.platforms_list);
       } catch (e) {
         updatedSettings.platforms_list = ["LinkedIn", "GlassDoor", "CareerSite"];
+      }
+    }
+    if (updatedSettings && updatedSettings.user_skills) {
+      try {
+        updatedSettings.user_skills = JSON.parse(updatedSettings.user_skills);
+      } catch (e) {
+        updatedSettings.user_skills = [];
       }
     }
     res.json(updatedSettings);

@@ -70,6 +70,16 @@ router.get('/', (req, res, next) => {
   }
 });
 
+// GET /api/jobs/logos - Get list of uploaded logos for Ignis Library
+router.get('/logos', (req, res, next) => {
+  try {
+    const logos = db.prepare("SELECT DISTINCT company_logo FROM jobs WHERE company_logo IS NOT NULL AND company_logo != ''").all();
+    res.json(logos.map(l => l.company_logo));
+  } catch (error) {
+    next(error);
+  }
+});
+
 // GET /api/jobs/stats - Get aggregate stats
 router.get('/stats', (req, res, next) => {
   try {
@@ -142,20 +152,21 @@ router.get('/:id', (req, res, next) => {
 });
 
 // POST /api/jobs - Create job
-router.post('/', upload.single('company_logo'), (req, res, next) => {
+router.post('/', upload.single('company_logo_file'), (req, res, next) => {
   try {
     const parsedBody = parseFormData(req.body);
-    const { company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, url, notes, priority, applied_at, deadline, operation_id, application_type, referrer_name, platform } = parsedBody;
+    const { company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, url, notes, priority, applied_at, deadline, operation_id, application_type, referrer_name, platform, job_id, experience_min, experience_max, skills, confidence, company_logo } = parsedBody;
     
-    const company_logo = req.file ? `/uploads/${req.file.filename}` : null;
+    // If a new file is uploaded, use it. Otherwise, check if an existing logo string was provided.
+    const finalLogo = req.file ? `/uploads/${req.file.filename}` : (company_logo || null);
 
     const stmt = db.prepare(`
-      INSERT INTO jobs (company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, company_logo, url, notes, priority, applied_at, deadline, operation_id, application_type, referrer_name, platform)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO jobs (company, role, status, location, job_type, salary_min, salary_max, salary_type, currency, company_logo, url, notes, priority, applied_at, deadline, operation_id, application_type, referrer_name, platform, job_id, experience_min, experience_max, skills, confidence)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     
     const info = stmt.run(
-      company, role, status || 'Wishlist', location, job_type, salary_min, salary_max, salary_type || 'Range', currency || 'USD', company_logo, url, notes, priority || 'Medium', applied_at, deadline, operation_id || 1, application_type || 'Normal', referrer_name, platform || 'LinkedIn'
+      company, role, status || 'Wishlist', location, job_type, salary_min, salary_max, salary_type || 'Range', currency || 'USD', finalLogo, url, notes, priority || 'Medium', applied_at, deadline, operation_id || 1, application_type || 'Normal', referrer_name, platform || 'LinkedIn', job_id || null, experience_min || null, experience_max || null, Array.isArray(skills) ? JSON.stringify(skills) : (skills || '[]'), confidence || 0
     );
     
     const newJob = db.prepare('SELECT * FROM jobs WHERE id = ?').get(info.lastInsertRowid);
@@ -166,7 +177,7 @@ router.post('/', upload.single('company_logo'), (req, res, next) => {
 });
 
 // PUT /api/jobs/:id - Update job
-router.put('/:id', upload.single('company_logo'), (req, res, next) => {
+router.put('/:id', upload.single('company_logo_file'), (req, res, next) => {
   try {
     const id = req.params.id;
     const existing = db.prepare('SELECT * FROM jobs WHERE id = ?').get(id);
@@ -180,7 +191,7 @@ router.put('/:id', upload.single('company_logo'), (req, res, next) => {
     const updates = [];
     const params = [];
     
-    const fields = ['company', 'role', 'status', 'location', 'job_type', 'salary_min', 'salary_max', 'salary_type', 'currency', 'url', 'notes', 'priority', 'applied_at', 'deadline', 'operation_id', 'application_type', 'referrer_name', 'platform'];
+    const fields = ['company', 'role', 'status', 'location', 'job_type', 'salary_min', 'salary_max', 'salary_type', 'currency', 'url', 'notes', 'priority', 'applied_at', 'deadline', 'operation_id', 'application_type', 'referrer_name', 'platform', 'job_id', 'experience_min', 'experience_max', 'confidence'];
     
     for (const field of fields) {
       if (parsedBody[field] !== undefined) {
@@ -189,9 +200,17 @@ router.put('/:id', upload.single('company_logo'), (req, res, next) => {
       }
     }
 
+    if (parsedBody.skills !== undefined) {
+      updates.push('skills = ?');
+      params.push(Array.isArray(parsedBody.skills) ? JSON.stringify(parsedBody.skills) : parsedBody.skills);
+    }
+
     if (req.file) {
       updates.push('company_logo = ?');
       params.push(`/uploads/${req.file.filename}`);
+    } else if (parsedBody.company_logo !== undefined) {
+      updates.push('company_logo = ?');
+      params.push(parsedBody.company_logo);
     }
     
     if (updates.length === 0) {

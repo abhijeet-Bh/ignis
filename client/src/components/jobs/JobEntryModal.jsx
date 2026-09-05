@@ -7,6 +7,14 @@ import {
 import StatusBadge from './StatusBadge';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import useSettingsStore from '../../store/useSettingsStore';
+import { calculateMatch, getMatchColor, getMatchBgColor } from '../../utils/matchUtils';
+
+const getMatchStrokeColor = (percent) => {
+  if (percent >= 80) return '#34d399'; // emerald-400
+  if (percent >= 50) return '#fbbf24'; // amber-400
+  return '#fb7185'; // rose-400
+};
 
 function MarkdownBlock({ content }) {
   if (!content) return <p className="text-gray-500 italic text-sm">No notes recorded.</p>;
@@ -41,6 +49,8 @@ function Section({ icon: Icon, title, children, accent = 'text-gray-400' }) {
 }
 
 export default function JobEntryModal({ job, isOpen, onClose, onEdit }) {
+  const { settings } = useSettingsStore();
+  
   useEffect(() => {
     if (isOpen) {
       const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
@@ -77,6 +87,29 @@ export default function JobEntryModal({ job, isOpen, onClose, onEdit }) {
 
   const currencySymbols = { USD: '$', EUR: '€', GBP: '£', INR: '₹', CAD: 'C$', AUD: 'A$' };
   const sym = currencySymbols[job.currency] || '$';
+
+  const {
+    hasMatchData,
+    overallMatch,
+    experienceMatch,
+    skillsMatch,
+    confidenceMatch,
+    jobSkills,
+    userSkills,
+    expMin,
+    expMax,
+    hasExpReq
+  } = calculateMatch(job, settings);
+
+  const formatExp = (exp) => {
+    if (exp === null || exp === undefined) return '';
+    const y = Math.floor(exp);
+    const m = Math.round((exp - y) * 12);
+    if (y > 0 && m > 0) return `${y}y ${m}m`;
+    if (y > 0) return `${y}y`;
+    if (m > 0) return `${m}m`;
+    return '0y';
+  };
 
   return (
     <AnimatePresence>
@@ -156,6 +189,69 @@ export default function JobEntryModal({ job, isOpen, onClose, onEdit }) {
                 
                 {/* Left: Notes (2/3 width) */}
                 <div className="col-span-2 space-y-8">
+                  {hasMatchData && (
+                    <Section icon={Target} title="Match Analysis" accent="text-amber-400">
+                      <div className="bg-black/20 rounded-2xl border border-white/5 p-5">
+                        <div className="flex items-center gap-6">
+                          {/* Overall Match Circle */}
+                          <div className="flex flex-col items-center justify-center shrink-0">
+                            <div className="relative w-24 h-24 flex items-center justify-center">
+                              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth="8" />
+                                <circle cx="50" cy="50" r="45" fill="none" stroke={getMatchStrokeColor(overallMatch)} strokeWidth="8" strokeDasharray="283" strokeDashoffset={283 - (283 * overallMatch) / 100} strokeLinecap="round" style={{ transition: 'stroke-dashoffset 1s ease-out' }} />
+                              </svg>
+                              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                <span className={`text-2xl font-black font-heading ${getMatchColor(overallMatch)}`}>{overallMatch}%</span>
+                                <span className="text-[10px] text-gray-400 uppercase tracking-wider font-bold">Match</span>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {/* Breakdown Bars */}
+                          <div className="flex-1 space-y-4">
+                            {hasExpReq && (
+                              <div>
+                                <div className="flex justify-between text-xs font-bold mb-1">
+                                  <span className="text-gray-400">
+                                    Experience ({expMin !== null && expMax !== null ? `${formatExp(expMin)} - ${formatExp(expMax)}` : expMin !== null ? `Min ${formatExp(expMin)}` : `Max ${formatExp(expMax)}`} req)
+                                  </span>
+                                  <span className={getMatchColor(experienceMatch)}>{experienceMatch}%</span>
+                                </div>
+                                <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden">
+                                  <div className={`h-full ${getMatchBgColor(experienceMatch)} rounded-full`} style={{ width: experienceMatch + '%' }} />
+                                </div>
+                              </div>
+                            )}
+                            
+                            {jobSkills.length > 0 && (
+                              <div>
+                                <div className="flex justify-between text-xs font-bold mb-1">
+                                  <span className="text-gray-400">Skills ({jobSkills.length} req)</span>
+                                  <span className={getMatchColor(skillsMatch)}>{skillsMatch}%</span>
+                                </div>
+                                <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden">
+                                  <div className={`h-full ${getMatchBgColor(skillsMatch)} rounded-full`} style={{ width: skillsMatch + '%' }} />
+                                </div>
+                              </div>
+                            )}
+
+                            {job.confidence > 0 && (
+                              <div>
+                                <div className="flex justify-between text-xs font-bold mb-1">
+                                  <span className="text-gray-400">Confidence</span>
+                                  <span className={getMatchColor(confidenceMatch)}>{job.confidence}/5</span>
+                                </div>
+                                <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden">
+                                  <div className={`h-full ${getMatchBgColor(confidenceMatch)} rounded-full`} style={{ width: confidenceMatch + '%' }} />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </Section>
+                  )}
+
                   <Section icon={AlignLeft} title="Notes & Updates" accent="text-blue-400">
                     <div className="bg-black/20 rounded-2xl border border-white/5 p-5">
                       <MarkdownBlock content={job.notes} />
@@ -168,7 +264,14 @@ export default function JobEntryModal({ job, isOpen, onClose, onEdit }) {
                   
                   {/* Badges */}
                   <Section icon={Target} title="Job Details" accent="text-purple-400">
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-col gap-3">
+                      {job.job_id && (
+                        <div className="flex items-center gap-2 text-sm text-gray-300 bg-white/5 p-2 rounded-xl border border-white/10">
+                          <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px] w-16">Job ID</span>
+                          <span className="font-mono">{job.job_id}</span>
+                        </div>
+                      )}
+                      <div className="flex flex-wrap gap-2">
                       {job.platform && (
                         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-medium">
                           <Globe size={14} /> {job.platform}
@@ -184,6 +287,22 @@ export default function JobEntryModal({ job, isOpen, onClose, onEdit }) {
                           'bg-gray-500/10 border-gray-500/20 text-gray-400'
                         }`}>
                           <AlertCircle size={14} /> {job.priority} Priority
+                        </div>
+                      )}
+                      </div>
+                      {jobSkills.length > 0 && (
+                        <div className="mt-2">
+                          <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px] mb-1.5 block">Required Skills</span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {jobSkills.map(s => {
+                              const hasSkill = userSkills.map(us => us.toLowerCase()).includes(s.toLowerCase());
+                              return (
+                                <span key={s} className={`px-2 py-0.5 text-[10px] font-bold rounded ${hasSkill ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-gray-500/20 text-gray-400 border border-gray-500/30'}`}>
+                                  {s}
+                                </span>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
                     </div>
