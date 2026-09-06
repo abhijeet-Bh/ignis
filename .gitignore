@@ -8,10 +8,11 @@ yarn-debug.log*
 yarn-error.log*
 
 # Database
-server/database.db
-server/database.db-journal
-server/database.db-wal
-server/database.db-shm
+server/db/database.db
+server/db/database.db-journal
+server/db/database.db-wal
+server/db/database.db-shm
+server/db/ignis.db
 
 # Client specific
 client/node_modules/

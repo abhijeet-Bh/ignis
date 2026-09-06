@@ -6,6 +6,7 @@ const settingsRouter = require('./routes/settings');
 const operationsRouter = require('./routes/operations');
 const dsaRouter = require('./routes/dsa');
 const studyPlanRouter = require('./routes/studyPlan');
+const backupRouter = require('./routes/backup');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -23,6 +24,7 @@ app.use('/api/settings', settingsRouter);
 app.use('/api/operations', operationsRouter);
 app.use('/api/dsa', dsaRouter);
 app.use('/api/study-plans', studyPlanRouter);
+app.use('/api/backup', backupRouter);
 
 // Health check
 app.get('/api/health', (req, res) => {

@@ -6,6 +6,7 @@ import useSettingsStore from '../store/useSettingsStore';
 import useOperationStore from '../store/useOperationStore';
 import MotivationDeleteModal from '../components/operations/MotivationDeleteModal';
 import AddOperationModal from '../components/operations/AddOperationModal';
+import DataBackupTab from '../components/settings/DataBackupTab';
 
 const CustomToggle = ({ checked, onChange }) => (
   <button 
@@ -211,6 +212,12 @@ export default function Settings() {
           className={`pb-3 font-medium transition-colors ${activeTab === 'operations' ? 'text-accent-blue border-b-2 border-accent-blue' : 'text-gray-400 hover:text-gray-300'}`}
         >
           Operation Controls
+        </button>
+        <button 
+          onClick={() => setActiveTab('backup')}
+          className={`pb-3 font-medium transition-colors ${activeTab === 'backup' ? 'text-accent-blue border-b-2 border-accent-blue' : 'text-gray-400 hover:text-gray-300'}`}
+        >
+          Data & Backups
         </button>
       </div>
 
@@ -570,6 +577,8 @@ export default function Settings() {
           )}
         </div>
       )}
+
+      {activeTab === 'backup' && <DataBackupTab />}
 
       {selectedOp && (
         <MotivationDeleteModal 
