@@ -155,7 +155,7 @@ export default function DSALog() {
       {/* ── Header ─────────────────────────────────────────────── */}
       <header className="flex justify-between items-end mb-2">
         <div>
-          <h1 className="text-3xl font-heading font-bold text-white mb-1">Preparation Log</h1>
+          <h1 className="text-3xl font-heading font-bold text-white mb-1">Preparation Logs</h1>
           <p className="text-gray-400">Track problems, system design, and your learning journey.</p>
         </div>
         <button
@@ -168,7 +168,7 @@ export default function DSALog() {
 
       {/* ── Stats Bar ──────────────────────────────────────────── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard icon={Trophy}    label="DSA Solved"  value={stats?.dsa_solved}  color="bg-gradient-to-br from-blue-500 to-cyan-500"    glow="border-blue-500/20" />
+        <StatCard icon={Trophy}    label="Problems Solved"  value={stats?.dsa_solved}  color="bg-gradient-to-br from-blue-500 to-cyan-500"    glow="border-blue-500/20" />
         <StatCard icon={Calendar}  label="This Week"   value={stats?.this_week}   color="bg-gradient-to-br from-purple-500 to-indigo-600" glow="border-purple-500/20" />
         <StatCard 
           icon={Flame}     
@@ -298,7 +298,7 @@ export default function DSALog() {
               No {currentTab?.label} entries yet
             </h3>
             <p className="text-gray-400 max-w-sm mb-6">
-              {activeTab === 'DSA' && 'Start logging your DSA practice. Every problem solved brings you closer to your goal.'}
+              {activeTab === 'DSA' && 'Start logging your preparation. Every problem solved brings you closer to your goal.'}
               {activeTab === 'SystemDesign' && 'Log your system design study sessions. Deep dives compound over time.'}
               {activeTab === 'Learning' && 'Bookmark resources you\'ve read, watched, or completed. Build your knowledge library.'}
             </p>

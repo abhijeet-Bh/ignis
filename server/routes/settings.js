@@ -49,6 +49,14 @@ router.get('/', (req, res, next) => {
       }
     }
     
+    if (settings && settings.study_plan_durations) {
+      try {
+        settings.study_plan_durations = JSON.parse(settings.study_plan_durations);
+      } catch (e) {
+        settings.study_plan_durations = ['1W', '1M', '3M', '6M', '1Y', 'CUSTOM'];
+      }
+    }
+    
     res.json(settings);
   } catch (error) {
     next(error);
@@ -58,7 +66,7 @@ router.get('/', (req, res, next) => {
 // PUT /api/settings - Update settings
 router.put('/', upload.single('profile_picture'), (req, res, next) => {
   try {
-    const { name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection, global_rating, user_experience, user_skills } = req.body;
+    const { name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection, global_rating, user_experience, user_skills, study_plan_durations, study_plan_default_duration, study_plan_daily_goal_label } = req.body;
     let updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ?, enable_global_tracker = ?, streak_protection = ?, global_rating = ?';
     let params = [
       name, 
@@ -86,6 +94,21 @@ router.put('/', upload.single('profile_picture'), (req, res, next) => {
       params.push(typeof platforms_list === 'string' ? platforms_list : JSON.stringify(platforms_list));
     }
 
+    if (study_plan_durations !== undefined) {
+      updateQuery += ', study_plan_durations = ?';
+      params.push(typeof study_plan_durations === 'string' ? study_plan_durations : JSON.stringify(study_plan_durations));
+    }
+
+    if (study_plan_default_duration !== undefined) {
+      updateQuery += ', study_plan_default_duration = ?';
+      params.push(study_plan_default_duration);
+    }
+
+    if (study_plan_daily_goal_label !== undefined) {
+      updateQuery += ', study_plan_daily_goal_label = ?';
+      params.push(study_plan_daily_goal_label);
+    }
+
     // If a new file was uploaded, update the picture path
     if (req.file) {
       updateQuery += ', profile_picture = ?';
@@ -108,6 +131,13 @@ router.put('/', upload.single('profile_picture'), (req, res, next) => {
         updatedSettings.user_skills = JSON.parse(updatedSettings.user_skills);
       } catch (e) {
         updatedSettings.user_skills = [];
+      }
+    }
+    if (updatedSettings && updatedSettings.study_plan_durations) {
+      try {
+        updatedSettings.study_plan_durations = JSON.parse(updatedSettings.study_plan_durations);
+      } catch (e) {
+        updatedSettings.study_plan_durations = ['1W', '1M', '3M', '6M', '1Y', 'CUSTOM'];
       }
     }
     res.json(updatedSettings);

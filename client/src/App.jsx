@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard';
 import JobTracker from './pages/JobTracker';
 import Settings from './pages/Settings';
 import DSALog from './pages/DSALog';
+import StudyPlan from './pages/StudyPlan';
 
 function App() {
   const location = useLocation();
@@ -18,6 +19,7 @@ function App() {
           <Route index element={<Dashboard />} />
           <Route path="jobs" element={<JobTracker />} />
           <Route path="dsa" element={<DSALog />} />
+          <Route path="study-plan" element={<StudyPlan />} />
           <Route path="settings" element={<Settings />} />
           {/* Fallback for other routes */}
           <Route path="*" element={<Dashboard />} />

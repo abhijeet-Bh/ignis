@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Briefcase, BarChart2, BookOpen, Layers, Code, Settings, ChevronDown, Rocket } from 'lucide-react';
+import { LayoutDashboard, Briefcase, BarChart2, BookOpen, Layers, Code, Settings, ChevronDown, Rocket, Target } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import useSettingsStore from '../../store/useSettingsStore';
@@ -8,7 +8,8 @@ import useOperationStore from '../../store/useOperationStore';
 const NAV_ITEMS = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
   { name: 'Job Tracker', path: '/jobs', icon: Briefcase },
-  { name: 'Preparation Log', path: '/dsa', icon: Code },
+  { name: 'Preparation Logs', path: '/dsa', icon: Code },
+  { name: 'Study Plan', path: '/study-plan', icon: Target },
   // Placeholders for future phases
   { name: 'Analytics', path: '/analytics', icon: BarChart2, comingSoon: true }
 ];

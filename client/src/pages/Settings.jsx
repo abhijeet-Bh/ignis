@@ -46,6 +46,11 @@ export default function Settings() {
   const [previewImage, setPreviewImage] = useState(null);
   const [file, setFile] = useState(null);
   
+  // Study Plan Settings
+  const [studyPlanDurations, setStudyPlanDurations] = useState(['1W', '1M', '3M', '6M', '1Y', 'CUSTOM']);
+  const [studyPlanDefaultDuration, setStudyPlanDefaultDuration] = useState('1M');
+  const [studyPlanDailyGoalLabel, setStudyPlanDailyGoalLabel] = useState('problems / topics');
+  
   // Operation Controls State
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -77,6 +82,16 @@ export default function Settings() {
       }
       setUserSkills(settings.user_skills || []);
       setPlatformsList(settings.platforms_list || ["LinkedIn", "GlassDoor", "CareerSite"]);
+      
+      // Parse study plan settings
+      try {
+        setStudyPlanDurations(settings.study_plan_durations ? JSON.parse(settings.study_plan_durations) : ['1M', '3M', '6M', '1Y', 'CUSTOM']);
+      } catch (e) {
+        setStudyPlanDurations(['1M', '3M', '6M', '1Y', 'CUSTOM']);
+      }
+      setStudyPlanDefaultDuration(settings.study_plan_default_duration || '1M');
+      setStudyPlanDailyGoalLabel(settings.study_plan_daily_goal_label || 'problems / topics');
+
       if (settings.profile_picture) {
         setPreviewImage(`http://localhost:3001${settings.profile_picture}`);
       }
@@ -115,6 +130,14 @@ export default function Settings() {
     setUserSkills(userSkills.filter(s => s !== skillToRemove));
   };
 
+  const toggleStudyPlanDuration = (duration) => {
+    if (studyPlanDurations.includes(duration)) {
+      setStudyPlanDurations(studyPlanDurations.filter(d => d !== duration));
+    } else {
+      setStudyPlanDurations([...studyPlanDurations, duration]);
+    }
+  };
+
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     const formData = new FormData();
@@ -133,6 +156,9 @@ export default function Settings() {
     formData.append('user_skills', JSON.stringify(userSkills));
     formData.append('onboarding_completed', settings.onboarding_completed);
     formData.append('platforms_list', JSON.stringify(platformsList));
+    formData.append('study_plan_durations', JSON.stringify(studyPlanDurations));
+    formData.append('study_plan_default_duration', studyPlanDefaultDuration);
+    formData.append('study_plan_daily_goal_label', studyPlanDailyGoalLabel);
     if (file) {
       formData.append('profile_picture', file);
     }
@@ -387,6 +413,76 @@ export default function Settings() {
               </div>
             </div>
 
+          </div>
+
+          {/* Study Plan Settings Section */}
+          <div className="glass-panel p-8 space-y-6">
+            <h2 className="text-xl font-heading font-semibold text-white border-b border-white/5 pb-4">Study Plan Settings</h2>
+            
+            <div className="space-y-6">
+              <div>
+                <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-3">
+                  <Target size={16} /> Allowed Plan Durations
+                </label>
+                <div className="flex flex-wrap gap-3">
+                  {[
+                    { value: '1W', label: 'Week' },
+                    { value: '1M', label: 'Month' },
+                    { value: '3M', label: '3 Months' },
+                    { value: '6M', label: '6 Months' },
+                    { value: '1Y', label: 'Year' },
+                    { value: 'CUSTOM', label: 'Custom' }
+                  ].map(opt => (
+                    <label key={opt.value} className="flex items-center gap-2 cursor-pointer bg-black/20 px-3 py-2 rounded-xl border border-white/5 hover:bg-white/5 transition-colors">
+                      <input 
+                        type="checkbox" 
+                        checked={studyPlanDurations.includes(opt.value)}
+                        onChange={() => toggleStudyPlanDuration(opt.value)}
+                        className="rounded border-gray-600 bg-gray-800 text-accent-blue focus:ring-accent-blue"
+                      />
+                      <span className="text-sm text-gray-300">{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Target size={16} /> Default Plan Duration
+                  </label>
+                  <select 
+                    className="input-field w-full appearance-none" 
+                    value={studyPlanDefaultDuration} 
+                    onChange={e => setStudyPlanDefaultDuration(e.target.value)}
+                  >
+                    {[
+                      { value: '1W', label: 'Week' },
+                      { value: '1M', label: 'Month' },
+                      { value: '3M', label: '3 Months' },
+                      { value: '6M', label: '6 Months' },
+                      { value: '1Y', label: 'Year' },
+                      { value: 'CUSTOM', label: 'Custom' }
+                    ].filter(o => studyPlanDurations.includes(o.value)).map(c => (
+                      <option key={c.value} value={c.value}>{c.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-1.5">
+                    <Target size={16} /> Daily Goal Label
+                  </label>
+                  <input 
+                    type="text" 
+                    className="input-field w-full" 
+                    placeholder="e.g. problems / topics" 
+                    value={studyPlanDailyGoalLabel}
+                    onChange={e => setStudyPlanDailyGoalLabel(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="flex justify-end pt-4">

@@ -25,9 +25,14 @@ const parseFormData = (body) => {
   if (typeof category === 'string' && category.startsWith('[')) {
     try { category = JSON.parse(category); } catch (e) { category = []; }
   }
+  let plan_ids = body.plan_ids;
+  if (typeof plan_ids === 'string' && plan_ids.startsWith('[')) {
+    try { plan_ids = JSON.parse(plan_ids); } catch (e) { plan_ids = []; }
+  }
   return {
     ...body,
-    category
+    category,
+    plan_ids
   };
 };
 
@@ -57,6 +62,22 @@ router.get('/', (req, res, next) => {
     query += ' ORDER BY created_at DESC';
 
     const entries = db.prepare(query).all(...params).map(parseEntry);
+    
+    // Fetch plan_ids for all entries
+    if (entries.length > 0) {
+      const entryIds = entries.map(e => e.id);
+      const placeholders = entryIds.map(() => '?').join(',');
+      const links = db.prepare(`SELECT plan_id, dsa_id FROM study_plan_dsa WHERE dsa_id IN (${placeholders})`).all(...entryIds);
+      const linkMap = {};
+      links.forEach(l => {
+        if (!linkMap[l.dsa_id]) linkMap[l.dsa_id] = [];
+        linkMap[l.dsa_id].push(l.plan_id);
+      });
+      entries.forEach(e => {
+        e.plan_ids = linkMap[e.id] || [];
+      });
+    }
+
     res.json(entries);
   } catch (error) {
     next(error);
@@ -212,7 +233,20 @@ router.post('/', upload.single('solution_pic'), (req, res, next) => {
       operation_id ? Number(operation_id) : null
     );
 
-    const entry = parseEntry(db.prepare('SELECT * FROM dsa_entries WHERE id = ?').get(info.lastInsertRowid));
+    const dsaId = info.lastInsertRowid;
+
+    if (Array.isArray(body.plan_ids)) {
+      const insertLink = db.prepare('INSERT INTO study_plan_dsa (plan_id, dsa_id) VALUES (?, ?)');
+      const insertLinks = db.transaction((planIds) => {
+        for (const pid of planIds) {
+          insertLink.run(pid, dsaId);
+        }
+      });
+      insertLinks(body.plan_ids);
+    }
+
+    const entry = parseEntry(db.prepare('SELECT * FROM dsa_entries WHERE id = ?').get(dsaId));
+    entry.plan_ids = body.plan_ids || [];
     res.status(201).json(entry);
   } catch (error) {
     next(error);
@@ -268,7 +302,23 @@ router.put('/:id', upload.single('solution_pic'), (req, res, next) => {
       id
     );
 
+    if (Array.isArray(body.plan_ids)) {
+      db.prepare('DELETE FROM study_plan_dsa WHERE dsa_id = ?').run(id);
+      const insertLink = db.prepare('INSERT INTO study_plan_dsa (plan_id, dsa_id) VALUES (?, ?)');
+      const insertLinks = db.transaction((planIds) => {
+        for (const pid of planIds) {
+          insertLink.run(pid, id);
+        }
+      });
+      insertLinks(body.plan_ids);
+    }
+
     const entry = parseEntry(db.prepare('SELECT * FROM dsa_entries WHERE id = ?').get(id));
+    
+    // Refetch plan_ids
+    const links = db.prepare('SELECT plan_id FROM study_plan_dsa WHERE dsa_id = ?').all(id);
+    entry.plan_ids = links.map(l => l.plan_id);
+
     res.json(entry);
   } catch (error) {
     next(error);

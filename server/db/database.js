@@ -18,6 +18,19 @@ const schema = fs.readFileSync(schemaPath, 'utf-8');
 try {
   db.exec(schema);
   console.log('✅ Database schema initialized successfully');
+
+  // Run migrations for Study Plans (ignore errors if columns already exist)
+  try {
+    db.exec(`
+      ALTER TABLE user_settings ADD COLUMN study_plan_durations TEXT DEFAULT '["1M","3M","6M","1Y"]';
+      ALTER TABLE user_settings ADD COLUMN study_plan_default_duration TEXT DEFAULT '1M';
+      ALTER TABLE user_settings ADD COLUMN study_plan_daily_goal_label TEXT DEFAULT 'problems / topics';
+    `);
+    console.log('✅ Study plan schema migrations applied successfully');
+  } catch (e) {
+    // Columns likely already exist, which is fine
+  }
+
 } catch (error) {
   console.error('❌ Error initializing database schema:', error);
 }

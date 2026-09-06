@@ -35,4 +35,18 @@ export const operationsApi = {
   delete: (id) => api.delete(`/operations/${id}`).then(res => res.data)
 };
 
+export const studyPlanApi = {
+  getAll: (params) => api.get('/study-plans', { params }).then(res => res.data),
+  getById: (id) => api.get(`/study-plans/${id}`).then(res => res.data),
+  create: (data) => api.post('/study-plans', data).then(res => res.data),
+  update: (id, data) => api.put(`/study-plans/${id}`, data).then(res => res.data),
+  updateStatus: (id, data) => api.put(`/study-plans/${id}/status`, data).then(res => res.data),
+  pause: (id) => api.post(`/study-plans/${id}/pause`).then(res => res.data),
+  resume: (id) => api.post(`/study-plans/${id}/resume`).then(res => res.data),
+  complete: (id) => api.post(`/study-plans/${id}/complete`).then(res => res.data),
+  getActivity: (id) => api.get(`/study-plans/${id}/activity`).then(res => res.data),
+  getStats: (id) => api.get(`/study-plans/${id}/stats`).then(res => res.data),
+  delete: (id) => api.delete(`/study-plans/${id}`).then(res => res.data)
+};
+
 export default api;

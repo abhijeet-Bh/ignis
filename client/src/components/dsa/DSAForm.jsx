@@ -9,6 +9,7 @@ import Datepicker from 'react-tailwindcss-datepicker';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import useOperationStore from '../../store/useOperationStore';
+import useStudyPlanStore from '../../store/useStudyPlanStore';
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -90,6 +91,37 @@ function TagPicker({ options, selected, onChange }) {
   );
 }
 
+function PlanPicker({ options, selected, onChange }) {
+  const toggle = (id) => {
+    if (selected.includes(id)) onChange(selected.filter(i => i !== id));
+    else onChange([...selected, id]);
+  };
+  return (
+    <div className="flex flex-wrap gap-2 mt-2">
+      {options.map(plan => {
+        const active = selected.includes(plan.id);
+        return (
+          <motion.button
+            key={plan.id}
+            type="button"
+            onClick={() => toggle(plan.id)}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className={`px-2.5 py-1 rounded-lg border text-xs font-semibold transition-all ${
+              active
+                ? 'bg-accent-blue/20 border-accent-blue/40 text-accent-blue'
+                : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20 hover:text-white'
+            }`}
+          >
+            {active && <span className="mr-1">✓</span>}
+            {plan.title}
+          </motion.button>
+        );
+      })}
+    </div>
+  );
+}
+
 // ─── Markdown Editor with toggle ─────────────────────────────────────────────
 
 function MarkdownField({ label, value, onChange, placeholder, icon: Icon, heightClass = 'h-28' }) {
@@ -142,14 +174,15 @@ function MarkdownField({ label, value, onChange, placeholder, icon: Icon, height
 
 // ─── Defaults ─────────────────────────────────────────────────────────────────
 
-const DEFAULT_DSA = { title: '', platform: 'LeetCode', difficulty: 'Medium', category: [], status: 'Solved', approach: '', key_learnings: '', time_complexity: '', space_complexity: '', url: '', video_url: '', problem_description: '', test_cases: '', rating: 3, solved_at: '', operation_id: '' };
-const DEFAULT_SD  = { title: '', category: [], status: 'Studied', notes: '', key_learnings: '', url: '', video_url: '', problem_description: '', solved_at: '', operation_id: '' };
-const DEFAULT_LRN = { title: '', resource_type: 'Article', category: [], status: 'To Read', notes: '', key_learnings: '', url: '', video_url: '', rating: 3, solved_at: '', operation_id: '' };
+const DEFAULT_DSA = { title: '', platform: 'LeetCode', difficulty: 'Medium', category: [], plan_ids: [], status: 'Solved', approach: '', key_learnings: '', time_complexity: '', space_complexity: '', url: '', video_url: '', problem_description: '', test_cases: '', rating: 3, solved_at: '', operation_id: '' };
+const DEFAULT_SD  = { title: '', category: [], plan_ids: [], status: 'Studied', notes: '', key_learnings: '', url: '', video_url: '', problem_description: '', solved_at: '', operation_id: '' };
+const DEFAULT_LRN = { title: '', resource_type: 'Article', category: [], plan_ids: [], status: 'To Read', notes: '', key_learnings: '', url: '', video_url: '', rating: 3, solved_at: '', operation_id: '' };
 
 // ─── Main Form ────────────────────────────────────────────────────────────────
 
 export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab }) {
   const { operations, activeOperationId } = useOperationStore();
+  const { plans, fetchPlansForOperation } = useStudyPlanStore();
   const fileInputRef = useRef(null);
   
   const [solutionPicFile, setSolutionPicFile] = useState(null);
@@ -167,11 +200,14 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+      if (activeOperationId) {
+        fetchPlansForOperation(activeOperationId);
+      }
     } else {
       document.body.style.overflow = '';
     }
     return () => { document.body.style.overflow = ''; };
-  }, [isOpen]);
+  }, [isOpen, activeOperationId, fetchPlansForOperation]);
 
   useEffect(() => {
     if (isOpen) {
@@ -179,6 +215,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
         setForm({
           ...entry,
           category: Array.isArray(entry.category) ? entry.category : [],
+          plan_ids: Array.isArray(entry.plan_ids) ? entry.plan_ids : [],
           solved_at: entry.solved_at || '',
           key_learnings: entry.key_learnings || '',
           video_url: entry.video_url || '',
@@ -206,7 +243,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
     if (solutionPicFile || (entry && entry.solution_pic)) {
       const formData = new FormData();
       Object.entries(form).forEach(([k, v]) => {
-        if (k === 'category') formData.append(k, JSON.stringify(v));
+        if (k === 'category' || k === 'plan_ids') formData.append(k, JSON.stringify(v));
         else if (v !== null && v !== undefined) formData.append(k, v);
       });
       formData.append('type', activeTab);
@@ -319,6 +356,18 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
                   <select className="input-field w-full appearance-none" value={form.resource_type} onChange={e => set('resource_type', e.target.value)}>
                     {RESOURCE_TYPES.map(rt => <option key={rt} value={rt}>{rt}</option>)}
                   </select>
+                </div>
+              )}
+
+              {/* Study Plans Linking */}
+              {plans.filter(p => p.status === 'ACTIVE' || p.status === 'PAUSED').length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-400 mb-1">Link to Study Plans</label>
+                  <PlanPicker
+                    options={plans.filter(p => p.status === 'ACTIVE' || p.status === 'PAUSED')}
+                    selected={form.plan_ids}
+                    onChange={val => set('plan_ids', val)}
+                  />
                 </div>
               )}
 
