@@ -33,6 +33,21 @@ router.get('/export', (req, res, next) => {
   }
 });
 
+// GET /api/backup/status - Get database modified time
+router.get('/status', (req, res, next) => {
+  try {
+    const dbPath = path.resolve(__dirname, '../db/database.db');
+    if (!fs.existsSync(dbPath)) {
+      return res.status(404).json({ error: 'Database not found' });
+    }
+    
+    const stats = fs.statSync(dbPath);
+    res.json({ lastModified: stats.mtime });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // POST /api/backup/import - Replace the database and restart server
 router.post('/import', upload.single('database'), (req, res, next) => {
   try {

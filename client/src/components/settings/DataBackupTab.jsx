@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
-import { Cloud, Download, Upload, HardDrive, ShieldCheck, Database, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Cloud, Download, Upload, HardDrive, ShieldCheck, Database, RefreshCw, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function DataBackupTab() {
   const [accessToken, setAccessToken] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  const [lastBackupDate, setLastBackupDate] = useState(null);
+  const [localModifiedDate, setLocalModifiedDate] = useState(null);
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
 
   // Use the Implicit Flow to get an access token directly
   const login = useGoogleLogin({
@@ -61,12 +64,43 @@ export default function DataBackupTab() {
   };
 
   const findBackupFile = async (token) => {
-    const res = await fetch("https://www.googleapis.com/drive/v3/files?q=name='ignis_backup.db' and trashed=false&fields=files(id, name)", {
+    const res = await fetch("https://www.googleapis.com/drive/v3/files?q=name='ignis_backup.db' and trashed=false&fields=files(id, name, modifiedTime)", {
       headers: { Authorization: `Bearer ${token}` }
     });
     const data = await res.json();
-    return data.files && data.files.length > 0 ? data.files[0].id : null;
+    return data.files && data.files.length > 0 ? data.files[0] : null;
   };
+
+  const checkBackupStatus = async (token) => {
+    if (!token) return;
+    setIsCheckingStatus(true);
+    try {
+      // 1. Get Google Drive backup status
+      const backupFile = await findBackupFile(token);
+      if (backupFile && backupFile.modifiedTime) {
+        setLastBackupDate(new Date(backupFile.modifiedTime));
+      }
+
+      // 2. Get local DB status
+      const res = await fetch('http://localhost:3001/api/backup/status');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.lastModified) {
+          setLocalModifiedDate(new Date(data.lastModified));
+        }
+      }
+    } catch (err) {
+      console.error("Failed to check backup status", err);
+    } finally {
+      setIsCheckingStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    if (accessToken) {
+      checkBackupStatus(accessToken);
+    }
+  }, [accessToken]);
 
   const handleCloudBackup = async () => {
     if (!accessToken) return toast.error("Please link Google Drive first.");
@@ -82,7 +116,8 @@ export default function DataBackupTab() {
 
       // 2. Check if a backup already exists in Google Drive
       toast.loading("Uploading to Google Drive...", { id: toastId });
-      const existingFileId = await findBackupFile(accessToken);
+      const existingFile = await findBackupFile(accessToken);
+      const existingFileId = existingFile ? existingFile.id : null;
 
       // 3. Upload to Google Drive (create or update)
       const metadata = {
@@ -112,6 +147,7 @@ export default function DataBackupTab() {
 
       if (uploadRes.ok) {
         toast.success("Successfully backed up to Google Drive!", { id: toastId });
+        checkBackupStatus(accessToken); // Refresh status
       } else {
         throw new Error("Failed to upload to Google Drive");
       }
@@ -135,8 +171,9 @@ export default function DataBackupTab() {
 
     try {
       // 1. Find file
-      const fileId = await findBackupFile(accessToken);
-      if (!fileId) throw new Error("No backup found in Google Drive ('ignis_backup.db')");
+      const backupFile = await findBackupFile(accessToken);
+      if (!backupFile) throw new Error("No backup found in Google Drive ('ignis_backup.db')");
+      const fileId = backupFile.id;
 
       // 2. Download from Google Drive
       toast.loading("Downloading backup...", { id: toastId });
@@ -188,7 +225,7 @@ export default function DataBackupTab() {
 
         <div className="flex flex-wrap gap-4">
           <button onClick={handleManualExport} className="btn-secondary flex items-center gap-2">
-            <Download size={18} /> Download Backup
+            <Upload size={18} /> Export Backup
           </button>
           
           <div className="relative">
@@ -199,7 +236,7 @@ export default function DataBackupTab() {
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
             <button className="btn-secondary flex items-center gap-2 border-orange-500/30 hover:bg-orange-500/10 text-orange-400">
-              <Upload size={18} /> Restore Backup
+              <Download size={18} /> Restore Backup
             </button>
           </div>
         </div>
@@ -243,11 +280,13 @@ export default function DataBackupTab() {
             <div className="flex flex-wrap gap-4">
               <button 
                 onClick={handleCloudBackup} 
-                disabled={isUploading || isRestoring}
-                className="btn-primary flex items-center gap-2 bg-purple-600 hover:bg-purple-700 border-purple-500"
+                disabled={isUploading || isRestoring || (lastBackupDate && localModifiedDate && lastBackupDate >= localModifiedDate)}
+                className={`btn-primary flex items-center gap-2 ${(lastBackupDate && localModifiedDate && lastBackupDate >= localModifiedDate) ? 'bg-emerald-600/50 border-emerald-500/50 cursor-not-allowed opacity-80' : 'bg-purple-600 hover:bg-purple-700 border-purple-500'}`}
               >
-                {isUploading ? <RefreshCw className="animate-spin" size={18} /> : <Cloud size={18} />}
-                Backup to Drive
+                {isUploading ? <RefreshCw className="animate-spin" size={18} /> : 
+                 (lastBackupDate && localModifiedDate && lastBackupDate >= localModifiedDate) ? <CheckCircle2 size={18} /> : 
+                 <Cloud size={18} />}
+                {(lastBackupDate && localModifiedDate && lastBackupDate >= localModifiedDate) ? 'Up to date' : 'Backup to Drive'}
               </button>
               
               <button 
@@ -259,6 +298,12 @@ export default function DataBackupTab() {
                 Restore from Drive
               </button>
             </div>
+            
+            {lastBackupDate && (
+              <div className="text-sm text-gray-400">
+                Last backed up: <span className="text-white font-medium">{lastBackupDate.toLocaleString()}</span>
+              </div>
+            )}
             
             <div className="bg-black/20 p-4 rounded-lg flex gap-3 border border-white/5">
               <AlertTriangle className="text-yellow-500 shrink-0 mt-0.5" size={18} />
