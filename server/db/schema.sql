@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS dsa_entries (
   test_cases       TEXT,
   solution_pic     TEXT,
   solved_at        TEXT,
+  time_taken       INTEGER,                    -- time in seconds (e.g. 1530 = 00:25:30), DSA only
   operation_id     INTEGER,
   created_at       TEXT DEFAULT (datetime('now'))
 );

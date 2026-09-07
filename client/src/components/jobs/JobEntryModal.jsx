@@ -34,27 +34,27 @@ function MarkdownBlock({ content }) {
       <ReactMarkdown 
         remarkPlugins={[remarkGfm]}
         components={{
+          pre: ({ children }) => <>{children}</>,
           code({node, inline, className, children, ...props}) {
             const match = /language-(\w+)/.exec(className || '');
-            return !inline ? (
-              <div className="border border-white/5 bg-black/40 rounded-xl overflow-hidden my-4 shadow-inner">
-                <SyntaxHighlighter
-                  style={vscDarkPlus}
-                  language={match ? match[1] : 'text'}
-                  PreTag="div"
-                  customStyle={{
-                    margin: 0,
-                    padding: '1rem',
-                    background: 'transparent',
-                    fontSize: '0.85rem',
-                  }}
-                  {...props}
-                >
-                  {String(children).replace(/\n$/, '')}
-                </SyntaxHighlighter>
-              </div>
+            const isBlock = match || String(children).includes('\n');
+            return isBlock ? (
+              <SyntaxHighlighter
+                style={vscDarkPlus}
+                language={match ? match[1] : 'text'}
+                PreTag="div"
+                className="my-4 rounded-xl border border-white/10 shadow-lg !bg-[#1e1e1e]"
+                customStyle={{
+                  margin: '1rem 0',
+                  padding: '1rem',
+                  fontSize: '0.85rem',
+                }}
+                {...props}
+              >
+                {String(children).replace(/\n$/, '')}
+              </SyntaxHighlighter>
             ) : (
-              <code className="bg-black/40 text-emerald-300 px-1.5 py-0.5 rounded text-xs font-mono border border-white/10" {...props}>
+              <code className="bg-black/40 text-emerald-300 px-1.5 py-1 rounded-md text-sm font-mono border border-white/10" {...props}>
                 {children}
               </code>
             );

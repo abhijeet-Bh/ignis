@@ -8,7 +8,7 @@ import {
   X, ExternalLink, Edit2, Star, Clock, Code2, Globe,
   Layers, BookOpen, Tag, Lightbulb, AlignLeft, Calendar,
   Target, Users, CheckCircle2, AlertCircle, RefreshCw,
-  Video, FileText, CheckSquare, Image as ImageIcon
+  Video, FileText, CheckSquare, Image as ImageIcon, Timer
 } from 'lucide-react';
 
 // ─── Shared style maps (same as cards) ────────────────────────────────────────
@@ -96,27 +96,27 @@ function MarkdownBlock({ content }) {
       <ReactMarkdown 
         remarkPlugins={[remarkGfm]}
         components={{
+          pre: ({ children }) => <>{children}</>,
           code({node, inline, className, children, ...props}) {
             const match = /language-(\w+)/.exec(className || '');
-            return !inline ? (
-              <div className="border border-white/5 bg-black/40 rounded-xl overflow-hidden my-4 shadow-inner">
-                <SyntaxHighlighter
-                  style={vscDarkPlus}
-                  language={match ? match[1] : 'text'}
-                  PreTag="div"
-                  customStyle={{
-                    margin: 0,
-                    padding: '1rem',
-                    background: 'transparent',
-                    fontSize: '0.85rem',
-                  }}
-                  {...props}
-                >
-                  {String(children).replace(/\n$/, '')}
-                </SyntaxHighlighter>
-              </div>
+            const isBlock = match || String(children).includes('\n');
+            return isBlock ? (
+              <SyntaxHighlighter
+                style={vscDarkPlus}
+                language={match ? match[1] : 'text'}
+                PreTag="div"
+                className="my-4 rounded-xl border border-white/10 shadow-lg !bg-[#1e1e1e]"
+                customStyle={{
+                  margin: '1rem 0',
+                  padding: '1rem',
+                  fontSize: '0.85rem',
+                }}
+                {...props}
+              >
+                {String(children).replace(/\n$/, '')}
+              </SyntaxHighlighter>
             ) : (
-              <code className="bg-black/40 text-emerald-300 px-1.5 py-0.5 rounded text-xs font-mono border border-white/10" {...props}>
+              <code className="bg-black/40 text-emerald-300 px-1.5 py-1 rounded-md text-sm font-mono border border-white/10" {...props}>
                 {children}
               </code>
             );
@@ -161,6 +161,16 @@ export default function DSAEntryModal({ entry, isOpen, onClose, onEdit }) {
   const formatDate = (d) => {
     if (!d) return null;
     return new Date(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const formatTime = (secs) => {
+    if (!secs) return null;
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+    if (h > 0) return `${h}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`;
+    if (m > 0) return `${m}m ${String(s).padStart(2,'0')}s`;
+    return `${s}s`;
   };
 
   return (
@@ -370,6 +380,14 @@ export default function DSAEntryModal({ entry, isOpen, onClose, onEdit }) {
                   {/* Details */}
                   <Section icon={Calendar} title="Details" accent="text-gray-400">
                     <div className="space-y-3">
+                      {entry.time_taken > 0 && (
+                        <div className="flex items-center justify-between bg-black/20 rounded-xl border border-white/5 px-3 py-2">
+                          <div className="flex items-center gap-2 text-xs text-gray-500">
+                            <Timer size={13} /> Time Taken
+                          </div>
+                          <span className="text-sm font-mono font-bold text-amber-400">{formatTime(entry.time_taken)}</span>
+                        </div>
+                      )}
                       {entry.solved_at && (
                         <div className="flex items-center gap-2.5 text-sm">
                           <Calendar size={14} className="text-gray-500 flex-shrink-0" />

@@ -6,7 +6,9 @@ const API = `http://${window.location.hostname}:3001/api/dsa`;
 const useDSAStore = create((set, get) => ({
   entries: [],
   stats: null,
+  analytics: null,
   isLoading: false,
+  isLoadingAnalytics: false,
 
   fetchEntries: async (filters = {}) => {
     set({ isLoading: true });
@@ -33,6 +35,19 @@ const useDSAStore = create((set, get) => ({
       set({ stats: data });
     } catch (err) {
       console.error('Failed to fetch DSA stats:', err);
+    }
+  },
+
+  fetchAnalytics: async (operation_id) => {
+    set({ isLoadingAnalytics: true });
+    try {
+      const params = operation_id ? `?operation_id=${operation_id}` : '';
+      const { data } = await axios.get(`${API}/analytics${params}`);
+      set({ analytics: data });
+    } catch (err) {
+      console.error('Failed to fetch DSA analytics:', err);
+    } finally {
+      set({ isLoadingAnalytics: false });
     }
   },
 

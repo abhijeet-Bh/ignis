@@ -10,8 +10,7 @@ const NAV_ITEMS = [
   { name: 'Job Tracker', path: '/jobs', icon: Briefcase },
   { name: 'Preparation Logs', path: '/dsa', icon: Code },
   { name: 'Study Plan', path: '/study-plan', icon: Target },
-  // Placeholders for future phases
-  { name: 'Analytics', path: '/analytics', icon: BarChart2, comingSoon: true }
+  { name: 'Analytics', path: '/analytics', icon: BarChart2 }
 ];
 
 export default function Sidebar({ isOpen, onClose }) {

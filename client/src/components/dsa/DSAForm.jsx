@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, Code2, Layers, BookOpen, Star, Link as LinkIcon, 
   AlignLeft, Calendar, Target, Lightbulb, Eye, Edit3,
-  Video, FileText, CheckSquare, Image as ImageIcon, UploadCloud
+  Video, FileText, CheckSquare, Image as ImageIcon, UploadCloud, Timer
 } from 'lucide-react';
 import Datepicker from 'react-tailwindcss-datepicker';
 import ReactMarkdown from 'react-markdown';
@@ -124,6 +124,74 @@ function PlanPicker({ options, selected, onChange }) {
   );
 }
 
+// ─── Time Picker (HH:MM:SS) ───────────────────────────────────────────────────
+
+function TimePicker({ value, onChange }) {
+  // value is total seconds (integer) or null
+  const toHMS = (secs) => {
+    if (!secs && secs !== 0) return { h: '', m: '', s: '' };
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+    return { h: String(h), m: String(m).padStart(2, '0'), s: String(s).padStart(2, '0') };
+  };
+
+  const { h, m, s } = toHMS(value);
+  const [hours, setHours] = useState(h);
+  const [mins, setMins] = useState(m);
+  const [secs, setSecs] = useState(s);
+
+  const mRef = useRef();
+  const sRef = useRef();
+
+  useEffect(() => {
+    const { h, m, s } = toHMS(value);
+    setHours(h); setMins(m); setSecs(s);
+  }, [value]);
+
+  const commit = (newH, newM, newS) => {
+    const hv = parseInt(newH, 10) || 0;
+    const mv = parseInt(newM, 10) || 0;
+    const sv = parseInt(newS, 10) || 0;
+    if (hv === 0 && mv === 0 && sv === 0) { onChange(null); return; }
+    onChange(hv * 3600 + mv * 60 + sv);
+  };
+
+  const handleH = (v) => {
+    const clamped = Math.min(99, Math.max(0, parseInt(v, 10) || 0));
+    setHours(String(clamped));
+    if (v.length >= 2) mRef.current?.focus();
+    commit(clamped, mins, secs);
+  };
+  const handleM = (v) => {
+    const clamped = Math.min(59, Math.max(0, parseInt(v, 10) || 0));
+    setMins(String(clamped).padStart(2, '0'));
+    if (v.length >= 2) sRef.current?.focus();
+    commit(hours, clamped, secs);
+  };
+  const handleS = (v) => {
+    const clamped = Math.min(59, Math.max(0, parseInt(v, 10) || 0));
+    setSecs(String(clamped).padStart(2, '0'));
+    commit(hours, mins, clamped);
+  };
+
+  const inputCls = 'w-14 text-center bg-white/5 border border-white/10 rounded-xl px-2 py-2 text-white text-lg font-mono font-bold focus:outline-none focus:border-accent-blue/50 focus:bg-white/10 transition-all';
+
+  return (
+    <div className="flex items-center gap-1">
+      <input className={inputCls} type="number" min="0" max="99" value={hours}
+        placeholder="00" onChange={e => handleH(e.target.value)} />
+      <span className="text-gray-500 font-bold text-xl">:</span>
+      <input className={inputCls} type="number" min="0" max="59" value={mins}
+        placeholder="00" ref={mRef} onChange={e => handleM(e.target.value)} />
+      <span className="text-gray-500 font-bold text-xl">:</span>
+      <input className={inputCls} type="number" min="0" max="59" value={secs}
+        placeholder="00" ref={sRef} onChange={e => handleS(e.target.value)} />
+      <span className="text-gray-400 text-xs ml-2">hr : min : sec</span>
+    </div>
+  );
+}
+
 // ─── Markdown Editor with toggle ─────────────────────────────────────────────
 
 function MarkdownField({ label, value, onChange, placeholder, icon: Icon, heightClass = 'h-28' }) {
@@ -158,27 +226,27 @@ function MarkdownField({ label, value, onChange, placeholder, icon: Icon, height
             <ReactMarkdown 
               remarkPlugins={[remarkGfm]}
               components={{
+                pre: ({ children }) => <>{children}</>,
                 code({node, inline, className, children, ...props}) {
                   const match = /language-(\w+)/.exec(className || '');
-                  return !inline ? (
-                    <div className="border border-white/5 bg-black/40 rounded-xl overflow-hidden my-3 shadow-inner">
-                      <SyntaxHighlighter
-                        style={vscDarkPlus}
-                        language={match ? match[1] : 'text'}
-                        PreTag="div"
-                        customStyle={{
-                          margin: 0,
-                          padding: '0.75rem',
-                          background: 'transparent',
-                          fontSize: '0.85rem',
-                        }}
-                        {...props}
-                      >
-                        {String(children).replace(/\n$/, '')}
-                      </SyntaxHighlighter>
-                    </div>
+                  const isBlock = match || String(children).includes('\n');
+                  return isBlock ? (
+                    <SyntaxHighlighter
+                      style={vscDarkPlus}
+                      language={match ? match[1] : 'text'}
+                      PreTag="div"
+                      className="my-3 rounded-xl border border-white/10 shadow-lg !bg-[#1e1e1e]"
+                      customStyle={{
+                        margin: '1rem 0',
+                        padding: '1rem',
+                        fontSize: '0.85rem',
+                      }}
+                      {...props}
+                    >
+                      {String(children).replace(/\n$/, '')}
+                    </SyntaxHighlighter>
                   ) : (
-                    <code className="bg-white/10 text-emerald-300 px-1.5 py-0.5 rounded text-xs font-mono" {...props}>
+                    <code className="bg-white/10 text-emerald-300 px-1.5 py-1 rounded-md text-sm font-mono border border-white/5" {...props}>
                       {children}
                     </code>
                   );
@@ -205,7 +273,7 @@ function MarkdownField({ label, value, onChange, placeholder, icon: Icon, height
 
 // ─── Defaults ─────────────────────────────────────────────────────────────────
 
-const DEFAULT_DSA = { title: '', platform: 'LeetCode', difficulty: 'Medium', category: [], plan_ids: [], status: 'Solved', approach: '', key_learnings: '', time_complexity: '', space_complexity: '', url: '', video_url: '', problem_description: '', test_cases: '', rating: 3, solved_at: '', operation_id: '' };
+const DEFAULT_DSA = { title: '', platform: 'LeetCode', difficulty: 'Medium', category: [], plan_ids: [], status: 'Solved', approach: '', key_learnings: '', time_complexity: '', space_complexity: '', url: '', video_url: '', problem_description: '', test_cases: '', rating: 3, solved_at: '', operation_id: '', time_taken: null };
 const DEFAULT_SD  = { title: '', category: [], plan_ids: [], status: 'Studied', notes: '', key_learnings: '', url: '', video_url: '', problem_description: '', solved_at: '', operation_id: '' };
 const DEFAULT_LRN = { title: '', resource_type: 'Article', category: [], plan_ids: [], status: 'To Read', notes: '', key_learnings: '', url: '', video_url: '', rating: 3, solved_at: '', operation_id: '' };
 
@@ -252,6 +320,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
           video_url: entry.video_url || '',
           problem_description: entry.problem_description || '',
           test_cases: entry.test_cases || '',
+          time_taken: entry.time_taken || null,
           operation_id: entry.operation_id || activeOperationId || ''
         });
         setSolutionPicPreview(entry.solution_pic ? `http://${window.location.hostname}:3001${entry.solution_pic}` : null);
@@ -411,6 +480,16 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
                   {activeTab === 'Learning'     && ['To Read', 'InProgress', 'Completed'].map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
+
+              {/* Time Taken — DSA only */}
+              {activeTab === 'DSA' && (
+                <div>
+                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-400 mb-2">
+                    <Timer size={14} /> Time Taken
+                  </label>
+                  <TimePicker value={form.time_taken} onChange={val => set('time_taken', val)} />
+                </div>
+              )}
 
               {/* Category Tags */}
               <div>
