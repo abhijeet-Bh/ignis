@@ -110,9 +110,9 @@ export default function Dashboard() {
       exit={{ opacity: 0, y: -20 }}
       className="space-y-6"
     >
-      <header className="mb-8 flex justify-between items-start">
+      <header className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-0">
         <div>
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex flex-wrap items-center gap-3 mb-2">
             <h1 className="text-3xl font-heading font-bold text-white">{settings?.enable_global_tracker ? 'Global Tracker' : activeOp?.name}</h1>
             {!settings?.enable_global_tracker && activeOp && (
               <span className={`text-xs font-bold uppercase tracking-wider px-2 py-1 rounded border ${
@@ -128,7 +128,7 @@ export default function Dashboard() {
             )}
           </div>
           
-          <div className="flex items-center gap-4 text-gray-400">
+          <div className="flex flex-wrap items-center gap-4 text-gray-400">
             {!settings?.enable_global_tracker && daysLeft !== null && (
               <div className="flex items-center gap-1.5 bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">
                 <CalendarDays size={14} className={daysLeft < 7 ? 'text-red-400' : 'text-accent-blue'} />
@@ -150,7 +150,7 @@ export default function Dashboard() {
             <p className="text-xs text-gray-400">{settings?.title || 'Software Engineer'}</p>
           </div>
           {settings?.profile_picture ? (
-            <img src={`http://localhost:3001${settings.profile_picture}`} alt="Profile" className="w-10 h-10 rounded-lg object-cover shadow-lg border border-white/10" />
+            <img src={`http://${window.location.hostname}:3001${settings.profile_picture}`} alt="Profile" className="w-10 h-10 rounded-lg object-cover shadow-lg border border-white/10" />
           ) : (
             <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-accent-blue to-accent-purple flex items-center justify-center shadow-lg">
               <span className="font-bold text-white text-lg">{settings?.name ? settings.name.charAt(0).toUpperCase() : 'A'}</span>
@@ -310,7 +310,7 @@ export default function Dashboard() {
             <div key={job.id} className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors">
               <div className="flex items-center gap-4">
                 {job.company_logo ? (
-                  <img src={`http://localhost:3001${job.company_logo}`} alt="Logo" className="w-10 h-10 rounded-lg object-cover shadow-sm bg-white/5 border border-white/10" />
+                  <img src={`http://${window.location.hostname}:3001${job.company_logo}`} alt="Logo" className="w-10 h-10 rounded-lg object-cover shadow-sm bg-white/5 border border-white/10" />
                 ) : (
                   <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-gray-700 to-gray-600 flex items-center justify-center text-white font-bold">
                     {job.company.charAt(0).toUpperCase()}

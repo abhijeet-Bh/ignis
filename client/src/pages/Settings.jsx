@@ -94,7 +94,7 @@ export default function Settings() {
       setStudyPlanDailyGoalLabel(settings.study_plan_daily_goal_label || 'problems / topics');
 
       if (settings.profile_picture) {
-        setPreviewImage(`http://localhost:3001${settings.profile_picture}`);
+        setPreviewImage(`http://${window.location.hostname}:3001${settings.profile_picture}`);
       }
     }
   }, [settings]);

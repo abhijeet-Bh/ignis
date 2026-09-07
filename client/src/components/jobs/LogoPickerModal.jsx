@@ -10,7 +10,7 @@ export default function LogoPickerModal({ isOpen, onClose, onSelectLogo, current
   useEffect(() => {
     if (isOpen) {
       // document.body.style.overflow = 'hidden';
-      fetch('http://localhost:3001/api/jobs/logos')
+      fetch(`http://${window.location.hostname}:3001/api/jobs/logos`)
         .then(res => res.json())
         .then(data => setLibraryLogos(data))
         .catch(err => console.error('Error fetching logos:', err));
@@ -35,7 +35,7 @@ export default function LogoPickerModal({ isOpen, onClose, onSelectLogo, current
   };
 
   const handleSelectLibraryLogo = (path) => {
-    const fullPath = `http://localhost:3001${path}`;
+    const fullPath = `http://${window.location.hostname}:3001${path}`;
     onSelectLogo({ type: 'library', preview: fullPath });
     onClose();
   };
@@ -89,7 +89,7 @@ export default function LogoPickerModal({ isOpen, onClose, onSelectLogo, current
                 {libraryLogos.length > 0 ? (
                   <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-4">
                     {libraryLogos.map((logoPath, idx) => {
-                      const fullPath = `http://localhost:3001${logoPath}`;
+                      const fullPath = `http://${window.location.hostname}:3001${logoPath}`;
                       const isSelected = currentLogoPreview === fullPath;
                       return (
                         <div 

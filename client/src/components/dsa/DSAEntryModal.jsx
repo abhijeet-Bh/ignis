@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import {
   X, ExternalLink, Edit2, Star, Clock, Code2, Globe,
   Layers, BookOpen, Tag, Lightbulb, AlignLeft, Calendar,
@@ -81,8 +83,6 @@ function MarkdownBlock({ content }) {
     <div className="prose prose-invert prose-sm max-w-none
       prose-headings:text-white prose-headings:font-heading prose-headings:font-bold prose-headings:mt-4 prose-headings:mb-2
       prose-p:text-gray-300 prose-p:leading-relaxed
-      prose-code:bg-black/40 prose-code:text-emerald-300 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:font-mono prose-code:border prose-code:border-white/10
-      prose-pre:bg-black/50 prose-pre:border prose-pre:border-white/10 prose-pre:rounded-xl prose-pre:text-xs prose-pre:leading-relaxed prose-pre:my-3
       prose-strong:text-white
       prose-em:text-gray-400
       prose-a:text-accent-blue prose-a:no-underline hover:prose-a:underline
@@ -93,7 +93,38 @@ function MarkdownBlock({ content }) {
       prose-table:w-full prose-table:border-collapse prose-table:border-white/10
       prose-th:border-b prose-th:border-white/10 prose-th:p-2 prose-th:text-left prose-th:text-white
       prose-td:border-b prose-td:border-white/5 prose-td:p-2">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+      <ReactMarkdown 
+        remarkPlugins={[remarkGfm]}
+        components={{
+          code({node, inline, className, children, ...props}) {
+            const match = /language-(\w+)/.exec(className || '');
+            return !inline ? (
+              <div className="border border-white/5 bg-black/40 rounded-xl overflow-hidden my-4 shadow-inner">
+                <SyntaxHighlighter
+                  style={vscDarkPlus}
+                  language={match ? match[1] : 'text'}
+                  PreTag="div"
+                  customStyle={{
+                    margin: 0,
+                    padding: '1rem',
+                    background: 'transparent',
+                    fontSize: '0.85rem',
+                  }}
+                  {...props}
+                >
+                  {String(children).replace(/\n$/, '')}
+                </SyntaxHighlighter>
+              </div>
+            ) : (
+              <code className="bg-black/40 text-emerald-300 px-1.5 py-0.5 rounded text-xs font-mono border border-white/10" {...props}>
+                {children}
+              </code>
+            );
+          }
+        }}
+      >
+        {content}
+      </ReactMarkdown>
     </div>
   );
 }
@@ -218,10 +249,10 @@ export default function DSAEntryModal({ entry, isOpen, onClose, onEdit }) {
 
             {/* ── Body ───────────────────────────────────────── */}
             <div className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
-              <div className="px-8 py-6 grid grid-cols-3 gap-8">
+              <div className="px-8 py-6 grid grid-cols-4 gap-8">
 
-                {/* ── Left: main content (2/3 width) ─────────── */}
-                <div className="col-span-2 space-y-8">
+                {/* ── Left: main content (3/4 width) ─────────── */}
+                <div className="col-span-3 space-y-8">
 
                   {/* Problem Description */}
                   {entry.problem_description && (

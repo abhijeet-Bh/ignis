@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import axios from 'axios';
 
-const API = 'http://localhost:3001/api/dsa';
+const API = `http://${window.location.hostname}:3001/api/dsa`;
 
 const useDSAStore = create((set, get) => ({
   entries: [],

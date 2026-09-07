@@ -85,7 +85,7 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
           skills: (typeof job.skills === 'string' ? JSON.parse(job.skills || '[]') : job.skills) || [], 
           confidence: job.confidence || 0
         });
-        setLogoPreview(job.company_logo ? `http://localhost:3001${job.company_logo}` : null);
+        setLogoPreview(job.company_logo ? `http://${window.location.hostname}:3001${job.company_logo}` : null);
         if (job.company_logo && !job.company_logo.startsWith('blob:')) {
           setLogoSource('library');
         } else {
@@ -134,7 +134,7 @@ export default function JobForm({ job, isOpen, onClose, onSubmit }) {
     if (logoSource === 'upload' && logoFile) {
       data.append('company_logo_file', logoFile);
     } else if (logoSource === 'library' && logoPreview) {
-      const path = logoPreview.replace('http://localhost:3001', '');
+      const path = logoPreview.replace(`http://${window.location.hostname}:3001`, '');
       data.append('company_logo', path);
     }
 

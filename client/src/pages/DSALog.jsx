@@ -153,21 +153,21 @@ export default function DSALog() {
       className="space-y-6 pb-10"
     >
       {/* ── Header ─────────────────────────────────────────────── */}
-      <header className="flex justify-between items-end mb-2">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-2">
         <div>
           <h1 className="text-3xl font-heading font-bold text-white mb-1">Preparation Logs</h1>
           <p className="text-gray-400">Track problems, system design, and your learning journey.</p>
         </div>
         <button
           onClick={() => handleOpenForm()}
-          className="btn-primary flex items-center gap-2"
+          className="btn-primary flex items-center gap-2 w-full sm:w-auto justify-center"
         >
           <Plus size={18} /> Add Entry
         </button>
       </header>
 
       {/* ── Stats Bar ──────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard icon={Trophy}    label="Problems Solved"  value={stats?.dsa_solved}  color="bg-gradient-to-br from-blue-500 to-cyan-500"    glow="border-blue-500/20" />
         <StatCard icon={Calendar}  label="This Week"   value={stats?.this_week}   color="bg-gradient-to-br from-purple-500 to-indigo-600" glow="border-purple-500/20" />
         <StatCard 
@@ -200,7 +200,7 @@ export default function DSALog() {
       </div>
 
       {/* ── Tab Navigation ─────────────────────────────────────── */}
-      <div className="flex items-center gap-2 bg-white/5 p-1.5 rounded-2xl border border-white/5 w-fit">
+      <div className="flex items-center gap-2 flex-wrap bg-white/5 p-1.5 rounded-2xl border border-white/5 w-full sm:w-fit">
         {TABS.map(tab => {
           const isActive = tab.key === activeTab;
           const Icon = tab.icon;

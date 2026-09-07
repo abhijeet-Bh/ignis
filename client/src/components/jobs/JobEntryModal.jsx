@@ -7,6 +7,8 @@ import {
 import StatusBadge from './StatusBadge';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import useSettingsStore from '../../store/useSettingsStore';
 import { calculateMatch, getMatchColor, getMatchBgColor } from '../../utils/matchUtils';
 
@@ -22,8 +24,6 @@ function MarkdownBlock({ content }) {
     <div className="prose prose-invert prose-sm max-w-none
       prose-headings:text-white prose-headings:font-heading prose-headings:font-bold prose-headings:mt-4 prose-headings:mb-2
       prose-p:text-gray-300 prose-p:leading-relaxed
-      prose-code:bg-black/40 prose-code:text-emerald-300 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:font-mono prose-code:border prose-code:border-white/10
-      prose-pre:bg-black/50 prose-pre:border prose-pre:border-white/10 prose-pre:rounded-xl prose-pre:text-xs prose-pre:leading-relaxed prose-pre:my-3
       prose-strong:text-white
       prose-em:text-gray-400
       prose-a:text-accent-blue prose-a:no-underline hover:prose-a:underline
@@ -31,7 +31,38 @@ function MarkdownBlock({ content }) {
       prose-ul:my-2 prose-ol:my-2
       prose-blockquote:border-l-2 prose-blockquote:border-accent-blue/40 prose-blockquote:text-gray-400 prose-blockquote:pl-4 prose-blockquote:not-italic
       prose-hr:border-white/10">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+      <ReactMarkdown 
+        remarkPlugins={[remarkGfm]}
+        components={{
+          code({node, inline, className, children, ...props}) {
+            const match = /language-(\w+)/.exec(className || '');
+            return !inline ? (
+              <div className="border border-white/5 bg-black/40 rounded-xl overflow-hidden my-4 shadow-inner">
+                <SyntaxHighlighter
+                  style={vscDarkPlus}
+                  language={match ? match[1] : 'text'}
+                  PreTag="div"
+                  customStyle={{
+                    margin: 0,
+                    padding: '1rem',
+                    background: 'transparent',
+                    fontSize: '0.85rem',
+                  }}
+                  {...props}
+                >
+                  {String(children).replace(/\n$/, '')}
+                </SyntaxHighlighter>
+              </div>
+            ) : (
+              <code className="bg-black/40 text-emerald-300 px-1.5 py-0.5 rounded text-xs font-mono border border-white/10" {...props}>
+                {children}
+              </code>
+            );
+          }
+        }}
+      >
+        {content}
+      </ReactMarkdown>
     </div>
   );
 }
@@ -143,7 +174,7 @@ export default function JobEntryModal({ job, isOpen, onClose, onEdit }) {
             <div className="flex items-start justify-between px-8 pt-6 pb-5 border-b border-white/5 flex-shrink-0">
               <div className="flex items-center gap-5 flex-1 min-w-0">
                 {job.company_logo ? (
-                  <img src={`http://localhost:3001${job.company_logo}`} alt="Logo" className="w-16 h-16 rounded-2xl object-cover shadow-xl border border-white/10 bg-white/5" />
+                  <img src={`http://${window.location.hostname}:3001${job.company_logo}`} alt="Logo" className="w-16 h-16 rounded-2xl object-cover shadow-xl border border-white/10 bg-white/5" />
                 ) : (
                   <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${getGradient(job.company)} flex items-center justify-center text-white font-bold text-3xl shadow-xl border border-white/10`}>
                     {job.company?.charAt(0).toUpperCase()}

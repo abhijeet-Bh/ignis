@@ -8,6 +8,8 @@ import {
 import Datepicker from 'react-tailwindcss-datepicker';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import useOperationStore from '../../store/useOperationStore';
 import useStudyPlanStore from '../../store/useStudyPlanStore';
 
@@ -149,13 +151,42 @@ function MarkdownField({ label, value, onChange, placeholder, icon: Icon, height
       {isPreview ? (
         <div className={`min-h-[7rem] p-3 bg-elevated border border-white/10 rounded-xl text-sm text-gray-200 leading-relaxed overflow-y-auto prose prose-invert prose-sm max-w-none
           prose-headings:text-white prose-headings:font-semibold 
-          prose-code:bg-white/10 prose-code:text-emerald-300 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:font-mono
-          prose-pre:bg-black/40 prose-pre:border prose-pre:border-white/10 prose-pre:rounded-xl prose-pre:text-xs
           prose-strong:text-white prose-a:text-accent-blue prose-li:text-gray-300
           prose-blockquote:border-accent-blue/40 prose-blockquote:text-gray-400
           prose-table:w-full prose-table:border-collapse prose-th:border-b prose-th:border-white/10 prose-th:p-1 prose-td:border-b prose-td:border-white/5 prose-td:p-1 ${heightClass}`}>
           {value ? (
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{value}</ReactMarkdown>
+            <ReactMarkdown 
+              remarkPlugins={[remarkGfm]}
+              components={{
+                code({node, inline, className, children, ...props}) {
+                  const match = /language-(\w+)/.exec(className || '');
+                  return !inline ? (
+                    <div className="border border-white/5 bg-black/40 rounded-xl overflow-hidden my-3 shadow-inner">
+                      <SyntaxHighlighter
+                        style={vscDarkPlus}
+                        language={match ? match[1] : 'text'}
+                        PreTag="div"
+                        customStyle={{
+                          margin: 0,
+                          padding: '0.75rem',
+                          background: 'transparent',
+                          fontSize: '0.85rem',
+                        }}
+                        {...props}
+                      >
+                        {String(children).replace(/\n$/, '')}
+                      </SyntaxHighlighter>
+                    </div>
+                  ) : (
+                    <code className="bg-white/10 text-emerald-300 px-1.5 py-0.5 rounded text-xs font-mono" {...props}>
+                      {children}
+                    </code>
+                  );
+                }
+              }}
+            >
+              {value}
+            </ReactMarkdown>
           ) : (
             <p className="text-gray-600 italic">Nothing to preview yet...</p>
           )}
@@ -223,7 +254,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
           test_cases: entry.test_cases || '',
           operation_id: entry.operation_id || activeOperationId || ''
         });
-        setSolutionPicPreview(entry.solution_pic ? `http://localhost:3001${entry.solution_pic}` : null);
+        setSolutionPicPreview(entry.solution_pic ? `http://${window.location.hostname}:3001${entry.solution_pic}` : null);
       } else {
         setForm(getDefault());
         setSolutionPicPreview(null);

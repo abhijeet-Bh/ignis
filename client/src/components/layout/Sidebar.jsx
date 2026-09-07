@@ -14,7 +14,7 @@ const NAV_ITEMS = [
   { name: 'Analytics', path: '/analytics', icon: BarChart2, comingSoon: true }
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
   const { settings } = useSettingsStore();
   const { operations, activeOperationId, setActiveOperation } = useOperationStore();
@@ -24,7 +24,21 @@ export default function Sidebar() {
   const activeOp = operations.find(o => o.id === activeOperationId);
 
   return (
-    <aside className="w-64 border-r border-white/5 bg-base/50 backdrop-blur-xl h-screen flex flex-col pt-6 pb-6 px-4 sticky top-0 z-40">
+    <>
+      {/* Mobile Overlay */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+          />
+        )}
+      </AnimatePresence>
+
+      <aside className={`fixed md:sticky top-0 left-0 z-50 h-screen w-64 border-r border-white/5 bg-base/95 backdrop-blur-xl flex flex-col pt-6 pb-6 px-4 transition-transform duration-300 ease-in-out md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
       
       {/* Brand */}
       <div className="flex items-center gap-3 px-3 mb-8">
@@ -89,7 +103,7 @@ export default function Sidebar() {
               <span className="ml-auto text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-white/5 text-gray-400">Soon</span>
             </div>
           ) : (
-            <Link key={item.name} to={item.path} className="relative block">
+            <Link key={item.name} to={item.path} className="relative block" onClick={() => onClose && onClose()}>
               {isActive && (
                 <motion.div
                   layoutId="activeNavIndicator"
@@ -108,7 +122,7 @@ export default function Sidebar() {
       </nav>
       
       <div className="mt-auto pt-4 border-t border-white/5">
-        <Link to="/settings" className="relative block">
+        <Link to="/settings" className="relative block" onClick={() => onClose && onClose()}>
           {isSettingsActive && (
             <motion.div
               layoutId="activeNavIndicator"
@@ -124,5 +138,6 @@ export default function Sidebar() {
         </Link>
       </div>
     </aside>
+    </>
   );
 }

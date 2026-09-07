@@ -75,12 +75,12 @@ export default function JobTracker() {
       exit={{ opacity: 0, y: -20 }}
       className="space-y-6"
     >
-      <header className="flex justify-between items-end mb-8">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-heading font-bold text-white mb-2">Job Tracker</h1>
           <p className="text-gray-400">Manage your job applications and interviews.</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4 w-full sm:w-auto">
           <select 
             className="btn-secondary appearance-none pr-8 cursor-pointer outline-none bg-no-repeat bg-[right_12px_center] bg-[length:16px_16px] bg-[url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"%239CA3AF\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"6 9 12 15 18 9\"></polyline></svg>')]"
             value={statusFilter}

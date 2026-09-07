@@ -70,7 +70,7 @@ export default function JobCard({ job, onEdit, onDelete, onView }) {
         <div className="flex gap-4 items-center">
           {job.company_logo ? (
             <img 
-              src={`http://localhost:3001${job.company_logo}`} 
+              src={`http://${window.location.hostname}:3001${job.company_logo}`} 
               alt="Logo" 
               className="w-16 h-16 rounded-[14px] object-cover bg-white p-1 shadow-lg ring-1 ring-white/10" 
             />
@@ -115,7 +115,7 @@ export default function JobCard({ job, onEdit, onDelete, onView }) {
       </div>
 
       {/* Grid for details to look structured */}
-      <div className="grid grid-cols-2 gap-4 mb-6 z-10">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 z-10">
         <div className="flex items-center gap-2.5 text-sm text-gray-300">
           <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-400 border border-white/5">
             <MapPin size={14} />

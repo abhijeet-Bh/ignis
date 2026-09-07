@@ -25,7 +25,7 @@ export default function DataBackupTab() {
   });
 
   const handleManualExport = () => {
-    window.location.href = 'http://localhost:3001/api/backup/export';
+    window.location.href = `http://${window.location.hostname}:3001/api/backup/export`;
   };
 
   const handleManualImport = async (e) => {
@@ -41,7 +41,7 @@ export default function DataBackupTab() {
 
     try {
       toast.loading("Uploading database...", { id: 'db-upload' });
-      const res = await fetch('http://localhost:3001/api/backup/import', {
+      const res = await fetch(`http://${window.location.hostname}:3001/api/backup/import`, {
         method: 'POST',
         body: formData,
       });
@@ -82,7 +82,7 @@ export default function DataBackupTab() {
       }
 
       // 2. Get local DB status
-      const res = await fetch('http://localhost:3001/api/backup/status');
+      const res = await fetch(`http://${window.location.hostname}:3001/api/backup/status`);
       if (res.ok) {
         const data = await res.json();
         if (data.lastModified) {
@@ -110,7 +110,7 @@ export default function DataBackupTab() {
     
     try {
       // 1. Fetch DB from local server
-      const dbRes = await fetch('http://localhost:3001/api/backup/export');
+      const dbRes = await fetch(`http://${window.location.hostname}:3001/api/backup/export`);
       if (!dbRes.ok) throw new Error("Failed to export local database");
       const dbBlob = await dbRes.blob();
 
@@ -188,7 +188,7 @@ export default function DataBackupTab() {
       const form = new FormData();
       form.append('database', dbBlob, 'ignis_backup.db');
 
-      const restoreRes = await fetch('http://localhost:3001/api/backup/import', {
+      const restoreRes = await fetch(`http://${window.location.hostname}:3001/api/backup/import`, {
         method: 'POST',
         body: form
       });
