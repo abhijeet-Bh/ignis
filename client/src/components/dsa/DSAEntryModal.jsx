@@ -1,15 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import {
-  X, ExternalLink, Edit2, Star, Clock, Code2, Globe,
+import { X, ExternalLink, Edit2, Star, Clock, Code2, Globe,
   Layers, BookOpen, Tag, Lightbulb, AlignLeft, Calendar,
   Target, Users, CheckCircle2, AlertCircle, RefreshCw,
-  Video, FileText, CheckSquare, Image as ImageIcon, Timer
+  Video, FileText, CheckSquare, Image as ImageIcon, Timer,
+  Download, Printer, Monitor
 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import DSAEntryExportTemplate from './DSAEntryExportTemplate';
 
 // ─── Shared style maps (same as cards) ────────────────────────────────────────
 
@@ -129,9 +131,41 @@ function MarkdownBlock({ content }) {
   );
 }
 
+import { pdf } from '@react-pdf/renderer';
+
+// ... other imports
+
 // ─── Main Modal ───────────────────────────────────────────────────────────────
 
 export default function DSAEntryModal({ entry, isOpen, onClose, onEdit }) {
+  const handleExport = async () => {
+    const toastId = toast.loading('Generating PDF eBook...');
+
+    try {
+      // Dynamically import to keep bundle smaller
+      const { default: DSAEntryExportTemplate } = await import('./DSAEntryExportTemplate');
+
+      const doc = <DSAEntryExportTemplate entry={entry} diff={diff} statusMeta={statusMeta} />;
+      const asPdf = pdf(doc);
+      const blob = await asPdf.toBlob();
+      
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${entry.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_ebook.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success('eBook Exported Successfully!', { id: toastId });
+    } catch (err) {
+      console.error('Export Error Full:', err);
+      console.error('Stack:', err.stack);
+      toast.error(`Export Error: ${err.message || err.toString()}`, { id: toastId, duration: 6000 });
+    }
+  };
+
   // Lock body scroll
   useEffect(() => {
     if (isOpen) {
@@ -242,6 +276,14 @@ export default function DSAEntryModal({ entry, isOpen, onClose, onEdit }) {
                     <ExternalLink size={15} /> Open Link
                   </a>
                 )}
+                <div className="relative">
+                  <button
+                    onClick={handleExport}
+                    className="flex items-center gap-2 px-3 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-xl text-emerald-400 text-sm font-medium transition-all"
+                  >
+                    <Download size={15} /> Export eBook
+                  </button>
+                </div>
                 <button
                   onClick={() => { onClose(); onEdit(entry); }}
                   className="flex items-center gap-2 px-3 py-2 bg-accent-blue/10 hover:bg-accent-blue/20 border border-accent-blue/30 rounded-xl text-accent-blue text-sm font-medium transition-all"
