@@ -2,7 +2,7 @@ import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { marked } from 'marked';
 
-// Strip emojis
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 const stripEmojis = (str) => {
   if (!str) return '';
   return str
@@ -31,117 +31,159 @@ const formatDate = (d) => {
   return new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 };
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
+// A4: 595pt wide. Margins: 72 each side. Content: 451pt.
+// List text: 451 - 10(indent) - 16(bullet) = 425pt
+const CONTENT_W = 451;
+const LIST_TEXT_W = 425;
+
+// ─── Stylesheet ───────────────────────────────────────────────────────────────
 const S = StyleSheet.create({
   page: {
     fontFamily: 'Times-Roman',
     fontSize: 11,
-    lineHeight: 1.6,
-    color: '#1a1a1a',
-    paddingTop: 72,
-    paddingBottom: 90,
+    lineHeight: 1.65,
+    color: '#1c1c1c',
+    paddingTop: 68,
+    paddingBottom: 80,
     paddingLeft: 72,
     paddingRight: 72,
   },
-  // Header block
-  chapterLabel: {
+
+  // ── Header
+  eyebrow: {
     fontFamily: 'Helvetica',
-    fontSize: 9,
+    fontSize: 8.5,
     color: '#888888',
     textTransform: 'uppercase',
     letterSpacing: 1.5,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   title: {
     fontFamily: 'Helvetica-Bold',
     fontSize: 24,
     color: '#111111',
+    lineHeight: 1.3,
     marginBottom: 6,
   },
   metaLine: {
     fontFamily: 'Helvetica',
-    fontSize: 9,
+    fontSize: 9.5,
     color: '#777777',
     marginBottom: 20,
   },
-  // Horizontal rule
-  hr: {
+  divider: {
     borderBottomWidth: 1,
-    borderBottomColor: '#dddddd',
-    marginBottom: 16,
+    borderBottomColor: '#dedede',
+    marginBottom: 18,
   },
-  // Meta info table
+
+  // ── Metadata table
+  metaBlock: {
+    marginBottom: 20,
+  },
   metaRow: {
     flexDirection: 'row',
     marginBottom: 5,
   },
   metaKey: {
     fontFamily: 'Helvetica-Bold',
-    fontSize: 10,
+    fontSize: 9.5,
     color: '#555555',
     width: 130,
+    paddingTop: 1,
   },
   metaVal: {
     fontFamily: 'Times-Roman',
-    fontSize: 10,
+    fontSize: 10.5,
     color: '#222222',
-    flex: 1,
+    width: CONTENT_W - 130,
   },
   metaValMono: {
     fontFamily: 'Courier',
     fontSize: 10,
-    color: '#222222',
-    flex: 1,
+    color: '#1a5276',
+    width: CONTENT_W - 130,
   },
-  // Categories
+
+  // ── Category tags
   categoryRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginTop: 8,
-    marginBottom: 20,
+    marginBottom: 22,
   },
   categoryTag: {
-    fontFamily: 'Helvetica-Bold',
-    fontSize: 8,
+    fontFamily: 'Helvetica',
+    fontSize: 8.5,
     color: '#555555',
-    marginRight: 8,
+    marginRight: 14,
     marginBottom: 4,
   },
-  // Sections
+
+  // ── Section headers
   sectionHeader: {
     fontFamily: 'Helvetica-Bold',
     fontSize: 13,
     color: '#111111',
     marginTop: 20,
-    marginBottom: 3,
+    marginBottom: 8,
   },
-  sectionRule: {
+  sectionDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: '#cccccc',
-    marginBottom: 10,
+    borderBottomColor: '#dedede',
+    marginBottom: 12,
   },
-  // Markdown elements
+
+  // ── Markdown body text
   para: {
     fontFamily: 'Times-Roman',
     fontSize: 11,
-    lineHeight: 1.7,
-    color: '#1a1a1a',
+    lineHeight: 1.72,
+    color: '#1c1c1c',
     marginBottom: 9,
   },
-  h1: { fontFamily: 'Helvetica-Bold', fontSize: 18, color: '#111', marginBottom: 8, marginTop: 14 },
-  h2: { fontFamily: 'Helvetica-Bold', fontSize: 15, color: '#222', marginBottom: 6, marginTop: 12 },
-  h3: { fontFamily: 'Helvetica-Bold', fontSize: 12, color: '#333', marginBottom: 5, marginTop: 10 },
-  codeBlock: {
-    fontFamily: 'Courier',
-    fontSize: 9,
-    color: '#1a1a1a',
-    backgroundColor: '#f6f8fa',
+  h1: {
+    fontFamily: 'Helvetica-Bold',
+    fontSize: 16,
+    color: '#111111',
+    marginBottom: 6,
+    marginTop: 14,
+  },
+  h2: {
+    fontFamily: 'Helvetica-Bold',
+    fontSize: 13,
+    color: '#222222',
+    marginBottom: 5,
+    marginTop: 12,
+  },
+  h3: {
+    fontFamily: 'Helvetica-Bold',
+    fontSize: 11.5,
+    color: '#333333',
+    marginBottom: 4,
+    marginTop: 10,
+  },
+
+  // ── Code block — clean box, no colored bar
+  codeWrap: {
+    marginBottom: 12,
+    backgroundColor: '#f7f7f7',
+    borderWidth: 1,
+    borderColor: '#e2e2e2',
     paddingTop: 10,
     paddingBottom: 10,
     paddingLeft: 12,
-    paddingRight: 12,
+    paddingRight: 10,
+  },
+  codeText: {
+    fontFamily: 'Courier',
+    fontSize: 9,
+    color: '#1c1c1c',
+    lineHeight: 1.55,
+  },
+
+  // ── List items
+  listWrap: {
     marginBottom: 10,
-    lineHeight: 1.5,
   },
   listItemRow: {
     flexDirection: 'row',
@@ -151,32 +193,103 @@ const S = StyleSheet.create({
   listBullet: {
     fontFamily: 'Times-Roman',
     fontSize: 11,
+    color: '#444444',
     width: 16,
-    color: '#555',
   },
   listText: {
     fontFamily: 'Times-Roman',
     fontSize: 11,
-    lineHeight: 1.6,
-    color: '#1a1a1a',
-    width: 426,  // fixed width = page content width (595 - 72 - 72 - 10 - 16 + epsilon)
+    lineHeight: 1.65,
+    color: '#1c1c1c',
+    width: LIST_TEXT_W,
   },
-  quoteBlock: {
-    paddingLeft: 12,
-    marginBottom: 10,
+
+  // ── Callout boxes (Note, Key Point, Did You Know, Warning)
+  // Styled like real technical book callouts: bordered box, label at top
+  calloutNote: {
+    borderWidth: 1,
+    borderColor: '#b0c4de',
+    backgroundColor: '#f0f4fb',
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingLeft: 14,
+    paddingRight: 14,
+    marginBottom: 12,
   },
-  quoteText: {
-    fontFamily: 'Times-Italic',
-    fontSize: 11,
-    color: '#555555',
-    lineHeight: 1.6,
+  calloutTip: {
+    borderWidth: 1,
+    borderColor: '#b5ccb5',
+    backgroundColor: '#f2f8f2',
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingLeft: 14,
+    paddingRight: 14,
+    marginBottom: 12,
   },
-  // Footer (inline at bottom of content, not absolute)
+  calloutWarning: {
+    borderWidth: 1,
+    borderColor: '#d4aa70',
+    backgroundColor: '#fdf6ec',
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingLeft: 14,
+    paddingRight: 14,
+    marginBottom: 12,
+  },
+  calloutDyk: {
+    borderWidth: 1,
+    borderColor: '#f5a0a0',
+    backgroundColor: '#fff5f5',
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingLeft: 14,
+    paddingRight: 14,
+    marginBottom: 12,
+  },
+  calloutQuote: {
+    borderWidth: 1,
+    borderColor: '#cccccc',
+    backgroundColor: '#f9f9f9',
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingLeft: 14,
+    paddingRight: 14,
+    marginBottom: 12,
+  },
+  calloutLabel: {
+    fontFamily: 'Helvetica-Bold',
+    fontSize: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 1.2,
+    marginBottom: 5,
+  },
+  calloutLabelNote:    { fontFamily: 'Helvetica-Bold', fontSize: 8, textTransform: 'uppercase', letterSpacing: 1.2, color: '#1a4480' },
+  calloutLabelTip:     { fontFamily: 'Helvetica-Bold', fontSize: 8, textTransform: 'uppercase', letterSpacing: 1.2, color: '#1a6b3a' },
+  calloutLabelWarning: { fontFamily: 'Helvetica-Bold', fontSize: 8, textTransform: 'uppercase', letterSpacing: 1.2, color: '#7b341e' },
+  calloutLabelDyk:     { fontFamily: 'Helvetica-Bold', fontSize: 8, textTransform: 'uppercase', letterSpacing: 1.2, color: '#9b1c1c' },
+
+  calloutTextNote:    { fontFamily: 'Times-Italic', fontSize: 11, lineHeight: 1.65, color: '#1a3a6b' },
+  calloutTextTip:     { fontFamily: 'Times-Italic', fontSize: 11, lineHeight: 1.65, color: '#14532d' },
+  calloutTextWarning: { fontFamily: 'Times-Italic', fontSize: 11, lineHeight: 1.65, color: '#6b2a0e' },
+  calloutTextDyk:     { fontFamily: 'Times-Italic', fontSize: 11, lineHeight: 1.65, color: '#7f1d1d' },
+
+  calloutHeaderRow: {
+    flexDirection: 'row',
+    marginBottom: 6,
+  },
+  calloutLabelText: {
+    fontFamily: 'Helvetica-Bold',
+    fontSize: 8.5,
+    textTransform: 'uppercase',
+    letterSpacing: 1.2,
+  },
+
+  // ── Footer
   footerRule: {
     borderBottomWidth: 1,
-    borderBottomColor: '#dddddd',
+    borderBottomColor: '#dedede',
     marginTop: 30,
-    marginBottom: 6,
+    marginBottom: 8,
   },
   footerText: {
     fontFamily: 'Helvetica',
@@ -186,13 +299,13 @@ const S = StyleSheet.create({
   },
 });
 
-// ─── Collapse tokens to plain string ─────────────────────────────────────────
+// ─── Inline flattener ─────────────────────────────────────────────────────────
 const tokensToString = (tokens) => {
   if (!tokens) return '';
   return tokens.map(t => t.tokens ? tokensToString(t.tokens) : (t.text || '')).join('');
 };
 
-// ─── Render inline tokens as <Text> spans (safe nesting) ─────────────────────
+// ─── Inline renderer ──────────────────────────────────────────────────────────
 const Inline = ({ tokens }) => {
   if (!tokens) return null;
   return (
@@ -200,13 +313,13 @@ const Inline = ({ tokens }) => {
       {tokens.map((tok, i) => {
         switch (tok.type) {
           case 'strong':
-            return <Text key={i} style={{ fontFamily: 'Helvetica-Bold' }}>{tokensToString(tok.tokens)}</Text>;
+            return <Text key={i} style={{ fontFamily: 'Helvetica-Bold', fontSize: 11 }}>{tokensToString(tok.tokens)}</Text>;
           case 'em':
             return <Text key={i} style={{ fontFamily: 'Times-Italic' }}>{tokensToString(tok.tokens)}</Text>;
           case 'codespan':
-            return <Text key={i} style={{ fontFamily: 'Courier', fontSize: 10, color: '#c7254e' }}>{tok.text}</Text>;
+            return <Text key={i} style={{ fontFamily: 'Courier', fontSize: 10, color: '#8b0000' }}>{tok.text}</Text>;
           case 'link':
-            return <Text key={i} style={{ color: '#1a73e8' }}>{tokensToString(tok.tokens)}</Text>;
+            return <Text key={i} style={{ color: '#1a5276' }}>{tokensToString(tok.tokens)}</Text>;
           default:
             return <Text key={i}>{tok.text || ''}</Text>;
         }
@@ -215,8 +328,34 @@ const Inline = ({ tokens }) => {
   );
 };
 
-// ─── Render a single top-level markdown token ─────────────────────────────────
-const MdToken = ({ token, index }) => {
+// ─── Callout box parser + renderer ───────────────────────────────────────────
+const parseCallout = (rawText) => {
+  const t = rawText.trim();
+  if (/^(note|info):/i.test(t))
+    return { label: 'Note', boxStyle: S.calloutNote, labelStyle: S.calloutLabelNote, textStyle: S.calloutTextNote, text: t.replace(/^[^:]+:\s*/i, '') };
+  if (/^(tip|key point|key takeaway):/i.test(t))
+    return { label: 'Key Point', boxStyle: S.calloutTip, labelStyle: S.calloutLabelTip, textStyle: S.calloutTextTip, text: t.replace(/^[^:]+:\s*/i, '') };
+  if (/^(warning|caution|important):/i.test(t))
+    return { label: 'Important', boxStyle: S.calloutWarning, labelStyle: S.calloutLabelWarning, textStyle: S.calloutTextWarning, text: t.replace(/^[^:]+:\s*/i, '') };
+  if (/^(did you know|fun fact|trivia):/i.test(t))
+    return { label: 'Did You Know', boxStyle: S.calloutDyk, labelStyle: S.calloutLabelDyk, textStyle: S.calloutTextDyk, text: t.replace(/^[^:]+:\s*/i, '') };
+  return { label: 'Note', boxStyle: S.calloutNote, labelStyle: S.calloutLabelNote, textStyle: S.calloutTextNote, text: t };
+};
+
+const Callout = ({ token }) => {
+  const raw = tokensToString(token.tokens || []) || token.text || '';
+  const { label, boxStyle, labelStyle, textStyle, text } = parseCallout(raw);
+  return (
+    <View style={boxStyle} wrap={false}>
+      <Text style={{ ...S.calloutLabelText, color: labelStyle.color, marginBottom: 5 }}>{label}</Text>
+      <View style={{ borderBottomWidth: 1, borderBottomColor: labelStyle.color, width: 40, marginBottom: 8 }} />
+      <Text style={textStyle}>{text}</Text>
+    </View>
+  );
+};
+
+// ─── Token renderer ───────────────────────────────────────────────────────────
+const MdToken = ({ token }) => {
   switch (token.type) {
     case 'heading': {
       const st = token.depth === 1 ? S.h1 : token.depth === 2 ? S.h2 : S.h3;
@@ -225,24 +364,24 @@ const MdToken = ({ token, index }) => {
     case 'paragraph':
       return <Text style={S.para}><Inline tokens={token.tokens} /></Text>;
     case 'code':
-      return <View style={S.codeBlock}><Text style={{ fontFamily: 'Courier', fontSize: 9 }}>{token.text}</Text></View>;
+      return (
+        <View style={S.codeWrap} wrap={false}>
+          <Text style={S.codeText}>{token.text}</Text>
+        </View>
+      );
     case 'list':
       return (
-        <View style={{ marginBottom: 10 }}>
+        <View style={S.listWrap}>
           {token.items.map((item, i) => (
-            <View key={i} style={S.listItemRow}>
-              <Text style={S.listBullet}>{token.ordered ? `${i + 1}.` : '\u2022'}</Text>
+            <View key={i} style={S.listItemRow} wrap={false}>
+              <Text style={S.listBullet}>{token.ordered ? `${i + 1}.` : '\u2013'}</Text>
               <Text style={S.listText}>{tokensToString(item.tokens)}</Text>
             </View>
           ))}
         </View>
       );
     case 'blockquote':
-      return (
-        <View style={S.quoteBlock}>
-          <Text style={S.quoteText}>{tokensToString(token.tokens || [])}</Text>
-        </View>
-      );
+      return <Callout token={token} />;
     case 'space':
       return null;
     default:
@@ -250,31 +389,28 @@ const MdToken = ({ token, index }) => {
   }
 };
 
-// ─── Render markdown body ─────────────────────────────────────────────────────
+// ─── Markdown body ────────────────────────────────────────────────────────────
 const MdBody = ({ content }) => {
-  if (!content) return <Text style={{ ...S.para, color: '#999' }}>Nothing recorded.</Text>;
+  if (!content)
+    return <Text style={{ fontFamily: 'Times-Italic', fontSize: 11, color: '#aaaaaa' }}>Nothing recorded.</Text>;
   const tokens = marked.lexer(stripEmojis(content), { gfm: true, breaks: true });
-  return (
-    <View>
-      {tokens.map((token, i) => <MdToken key={i} token={token} index={i} />)}
-    </View>
-  );
+  return <View>{tokens.map((tok, i) => <MdToken key={i} token={tok} />)}</View>;
 };
 
 // ─── Section block ────────────────────────────────────────────────────────────
 const Section = ({ title, content }) => {
   if (!content) return null;
   return (
-    <View style={{ marginBottom: 4 }}>
+    <View style={{ marginBottom: 6 }}>
       <Text style={S.sectionHeader}>{title}</Text>
-      <View style={S.sectionRule} />
+      <View style={S.sectionDivider} />
       <MdBody content={content} />
     </View>
   );
 };
 
 // ─── Document ─────────────────────────────────────────────────────────────────
-export default function DSAEntryExportTemplate({ entry, diff }) {
+export default function DSAEntryExportTemplate({ entry }) {
   if (!entry) return null;
 
   const cleanTitle = stripEmojis(entry.title || '');
@@ -282,64 +418,72 @@ export default function DSAEntryExportTemplate({ entry, diff }) {
     .filter(Boolean)
     .join('  \u2022  ');
 
+  const hasMetaTable =
+    entry.solved_at || entry.time_taken > 0 ||
+    entry.time_complexity || entry.space_complexity || entry.rating > 0;
+
   return (
     <Document title={cleanTitle} author="Ignis">
       <Page size="A4" style={S.page} wrap>
 
-        {/* ── Chapter label ── */}
-        <Text style={S.chapterLabel}>Ignis Preparation Notes</Text>
+        {/* Eyebrow label */}
+        <Text style={S.eyebrow}>Ignis Preparation Notes</Text>
 
-        {/* ── Title ── */}
+        {/* Title */}
         <Text style={S.title}>{cleanTitle}</Text>
 
-        {/* ── Single meta line ── */}
+        {/* Subtitle meta line */}
         {metaParts ? <Text style={S.metaLine}>{metaParts}</Text> : null}
 
-        {/* ── Divider ── */}
-        <View style={S.hr} />
+        {/* Divider */}
+        <View style={S.divider} />
 
-        {/* ── Metadata rows ── */}
-        {entry.solved_at ? (
-          <View style={S.metaRow}>
-            <Text style={S.metaKey}>Date</Text>
-            <Text style={S.metaVal}>{formatDate(entry.solved_at)}</Text>
-          </View>
-        ) : null}
-        {entry.time_taken > 0 ? (
-          <View style={S.metaRow}>
-            <Text style={S.metaKey}>Duration</Text>
-            <Text style={S.metaVal}>{formatTime(entry.time_taken)}</Text>
-          </View>
-        ) : null}
-        {entry.time_complexity ? (
-          <View style={S.metaRow}>
-            <Text style={S.metaKey}>Time Complexity</Text>
-            <Text style={S.metaValMono}>{entry.time_complexity}</Text>
-          </View>
-        ) : null}
-        {entry.space_complexity ? (
-          <View style={S.metaRow}>
-            <Text style={S.metaKey}>Space Complexity</Text>
-            <Text style={S.metaValMono}>{entry.space_complexity}</Text>
-          </View>
-        ) : null}
-        {entry.rating > 0 ? (
-          <View style={S.metaRow}>
-            <Text style={S.metaKey}>Rating</Text>
-            <Text style={S.metaVal}>{'★'.repeat(entry.rating) + '☆'.repeat(5 - entry.rating)}</Text>
+        {/* Metadata table */}
+        {hasMetaTable ? (
+          <View style={S.metaBlock} wrap={false}>
+            {entry.solved_at ? (
+              <View style={S.metaRow}>
+                <Text style={S.metaKey}>Date</Text>
+                <Text style={S.metaVal}>{formatDate(entry.solved_at)}</Text>
+              </View>
+            ) : null}
+            {entry.time_taken > 0 ? (
+              <View style={S.metaRow}>
+                <Text style={S.metaKey}>Duration</Text>
+                <Text style={S.metaVal}>{formatTime(entry.time_taken)}</Text>
+              </View>
+            ) : null}
+            {entry.time_complexity ? (
+              <View style={S.metaRow}>
+                <Text style={S.metaKey}>Time Complexity</Text>
+                <Text style={S.metaValMono}>{entry.time_complexity}</Text>
+              </View>
+            ) : null}
+            {entry.space_complexity ? (
+              <View style={S.metaRow}>
+                <Text style={S.metaKey}>Space Complexity</Text>
+                <Text style={S.metaValMono}>{entry.space_complexity}</Text>
+              </View>
+            ) : null}
+            {entry.rating > 0 ? (
+              <View style={S.metaRow}>
+                <Text style={S.metaKey}>Rating</Text>
+                <Text style={S.metaVal}>{'★'.repeat(entry.rating)}{'☆'.repeat(5 - entry.rating)}</Text>
+              </View>
+            ) : null}
           </View>
         ) : null}
 
-        {/* ── Category tags ── */}
+        {/* Categories */}
         {entry.category?.length > 0 ? (
           <View style={S.categoryRow}>
             {entry.category.map((cat) => (
-              <Text key={cat} style={S.categoryTag}>[{cat}]</Text>
+              <Text key={cat} style={S.categoryTag}>{cat.toUpperCase()}</Text>
             ))}
           </View>
         ) : null}
 
-        {/* ── Content sections ── */}
+        {/* Content sections */}
         <Section
           title={entry.type === 'DSA' ? 'Problem Description' : 'Requirements'}
           content={entry.problem_description}
@@ -349,9 +493,9 @@ export default function DSAEntryExportTemplate({ entry, diff }) {
           content={entry.approach || entry.notes}
         />
         <Section title="Key Learnings" content={entry.key_learnings} />
-        <Section title="Test Cases" content={entry.test_cases} />
+        <Section title="Test Cases"    content={entry.test_cases} />
 
-        {/* ── Footer ── */}
+        {/* Footer */}
         <View style={S.footerRule} />
         <Text style={S.footerText}>
           {`Ignis Preparation Logs  \u2022  ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`}
