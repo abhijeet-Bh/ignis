@@ -1,6 +1,19 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { marked } from 'marked';
+import Prism from 'prismjs';
+import 'prismjs/components/prism-java';
+import 'prismjs/components/prism-python';
+import 'prismjs/components/prism-javascript';
+import 'prismjs/components/prism-typescript';
+import 'prismjs/components/prism-c';
+import 'prismjs/components/prism-cpp';
+import 'prismjs/components/prism-kotlin';
+import 'prismjs/components/prism-rust';
+import 'prismjs/components/prism-go';
+import 'prismjs/components/prism-sql';
+import 'prismjs/components/prism-bash';
+import 'prismjs/components/prism-swift';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const stripEmojis = (str) => {
@@ -354,6 +367,117 @@ const Callout = ({ token }) => {
   );
 };
 
+// ─── Syntax highlighting colors (print-friendly, not neon) ───────────────────
+const SYNTAX_COLORS = {
+  keyword:        '#0033b3',
+  builtin:        '#0033b3',
+  boolean:        '#0033b3',
+  'class-name':   '#00627a',
+  function:       '#00627a',
+  string:         '#067d17',
+  'template-string': '#067d17',
+  'string-interpolation': '#067d17',
+  number:         '#1750eb',
+  comment:        '#8c8c8c',
+  'doc-comment':  '#8c8c8c',
+  operator:       '#5c5c5c',
+  punctuation:    '#5c5c5c',
+  annotation:     '#808000',
+  decorator:      '#808000',
+  regex:          '#067d17',
+};
+
+// Flatten Prism token tree into {text, color, isComment} leaf nodes
+const flattenTokens = (tokens) => {
+  const out = [];
+  const walk = (token) => {
+    if (typeof token === 'string') {
+      out.push({ text: token, color: '#1c1c1c', isComment: false });
+    } else {
+      const color = SYNTAX_COLORS[token.type] || '#1c1c1c';
+      const isComment = token.type === 'comment' || token.type === 'doc-comment';
+      if (typeof token.content === 'string') {
+        out.push({ text: token.content, color, isComment });
+      } else if (Array.isArray(token.content)) {
+        // nested tokens — flatten but inherit parent color if child has none
+        token.content.forEach(child => {
+          if (typeof child === 'string') {
+            out.push({ text: child, color, isComment });
+          } else {
+            const childColor = SYNTAX_COLORS[child.type] || color;
+            const childIsComment = isComment || child.type === 'comment';
+            const childText = typeof child.content === 'string'
+              ? child.content
+              : (Array.isArray(child.content) ? child.content.map(x => typeof x === 'string' ? x : (x.content || '')).join('') : '');
+            out.push({ text: childText, color: childColor, isComment: childIsComment });
+          }
+        });
+      }
+    }
+  };
+  tokens.forEach(walk);
+  return out;
+};
+
+// Split flat token list by newline, preserving tokens per line
+const splitByLines = (flat) => {
+  const lines = [[]];
+  flat.forEach(({ text, color, isComment }) => {
+    const parts = text.split('\n');
+    parts.forEach((part, i) => {
+      if (i > 0) lines.push([]);
+      if (part) lines[lines.length - 1].push({ text: part, color, isComment });
+    });
+  });
+  return lines;
+};
+
+// ─── SyntaxCode component ─────────────────────────────────────────────────────
+const SyntaxCode = ({ code, lang }) => {
+  let lines;
+  try {
+    const grammar = lang && Prism.languages[lang.toLowerCase()];
+    if (grammar) {
+      const tokens = Prism.tokenize(code, grammar);
+      lines = splitByLines(flattenTokens(tokens));
+    } else {
+      lines = code.split('\n').map(l => [{ text: l, color: '#1c1c1c', isComment: false }]);
+    }
+  } catch {
+    lines = code.split('\n').map(l => [{ text: l, color: '#1c1c1c', isComment: false }]);
+  }
+
+  // Preserve indentation: replace leading spaces/tabs with non-breaking spaces
+  // so react-pdf doesn't strip them when rendering inline <Text> children
+  const preserveLeadingSpace = (text) =>
+    text.replace(/^[ \t]+/, (m) =>
+      m.split('').map(c => c === '\t' ? '\u00A0\u00A0\u00A0\u00A0' : '\u00A0').join('')
+    );
+
+  return (
+    <View style={S.codeWrap} wrap={false}>
+      {lines.map((lineTokens, li) => (
+        <Text key={li} style={S.codeText}>
+          {lineTokens.length === 0
+            ? '\u00A0'
+            : lineTokens.map((tok, ti) => (
+                <Text
+                  key={ti}
+                  style={{
+                    color: tok.color,
+                    fontFamily: tok.isComment ? 'Courier-Oblique' : 'Courier',
+                  }}
+                >
+                  {ti === 0 ? preserveLeadingSpace(tok.text) : tok.text}
+                </Text>
+              ))
+          }
+        </Text>
+      ))}
+    </View>
+  );
+};
+
 // ─── Token renderer ───────────────────────────────────────────────────────────
 const MdToken = ({ token }) => {
   switch (token.type) {
@@ -364,11 +488,7 @@ const MdToken = ({ token }) => {
     case 'paragraph':
       return <Text style={S.para}><Inline tokens={token.tokens} /></Text>;
     case 'code':
-      return (
-        <View style={S.codeWrap} wrap={false}>
-          <Text style={S.codeText}>{token.text}</Text>
-        </View>
-      );
+      return <SyntaxCode code={token.text} lang={token.lang} />;
     case 'list':
       return (
         <View style={S.listWrap}>

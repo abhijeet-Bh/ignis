@@ -343,6 +343,7 @@ export default function DSAForm({ isOpen, onClose, onSubmit, entry, activeTab })
     if (solutionPicFile || (entry && entry.solution_pic)) {
       const formData = new FormData();
       Object.entries(form).forEach(([k, v]) => {
+        if (k === 'type' || k === 'solution_pic') return; // Handled manually below
         if (k === 'category' || k === 'plan_ids') formData.append(k, JSON.stringify(v));
         else if (v !== null && v !== undefined) formData.append(k, v);
       });

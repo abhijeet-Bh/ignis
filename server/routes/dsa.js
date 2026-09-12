@@ -273,17 +273,23 @@ router.put('/:id', upload.single('solution_pic'), (req, res, next) => {
     if (req.file) {
       solution_pic = `/uploads/${req.file.filename}`;
     }
+    // Ensure solved_at is a YYYY-MM-DD string
+    if (solved_at && solved_at.length > 10) {
+      try { solved_at = new Date(solved_at).toISOString().split('T')[0]; }
+      catch (e) { /* ignore */ }
+    }
 
-    db.prepare(`
-      UPDATE dsa_entries SET
-        title = ?, type = ?, platform = ?, difficulty = ?, category = ?, status = ?,
-        approach = ?, time_complexity = ?, space_complexity = ?, url = ?, rating = ?,
-        resource_type = ?, notes = ?, key_learnings = ?, video_url = ?, problem_description = ?,
-        test_cases = ?, solution_pic = ?, solved_at = ?, operation_id = ?, time_taken = ?
-      WHERE id = ?
-    `).run(
-      title,
-      type || 'DSA',
+    try {
+      db.prepare(`
+        UPDATE dsa_entries SET
+          title = ?, type = ?, platform = ?, difficulty = ?, category = ?, status = ?,
+          approach = ?, time_complexity = ?, space_complexity = ?, url = ?, rating = ?,
+          resource_type = ?, notes = ?, key_learnings = ?, video_url = ?, problem_description = ?,
+          test_cases = ?, solution_pic = ?, solved_at = ?, operation_id = ?, time_taken = ?
+        WHERE id = ?
+      `).run(
+        title,
+        type || 'DSA',
       platform || null,
       difficulty || null,
       Array.isArray(category) ? JSON.stringify(category) : (category || '[]'),
@@ -305,6 +311,16 @@ router.put('/:id', upload.single('solution_pic'), (req, res, next) => {
       time_taken || null,
       id
     );
+    } catch (dbErr) {
+      console.error("DB UPDATE ERROR:", dbErr.message);
+      console.error("Arguments passed:", {
+        title, type, platform, difficulty, category, status,
+        approach, time_complexity, space_complexity, url, rating,
+        resource_type, notes, key_learnings, video_url, problem_description,
+        test_cases, solution_pic, solved_at, operation_id, time_taken, id
+      });
+      throw dbErr;
+    }
 
     if (Array.isArray(body.plan_ids)) {
       db.prepare('DELETE FROM study_plan_dsa WHERE dsa_id = ?').run(id);
