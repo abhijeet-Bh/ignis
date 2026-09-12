@@ -18,3 +18,9 @@ server/db/ignis.db
 client/node_modules/
 client/dist/
 client/.eslintcache
+
+# Ignis runtime files
+server/uploads/
+server/*.sqlite
+server/*.db
+server/*.sqlite-journal
