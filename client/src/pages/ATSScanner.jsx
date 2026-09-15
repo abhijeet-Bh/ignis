@@ -136,12 +136,18 @@ export default function ATSScanner() {
     ];
 
     return (
-      <ResponsiveContainer width="100%" height={250}>
-        <RadarChart cx="50%" cy="50%" outerRadius="70%" data={data}>
+      <ResponsiveContainer width="100%" height={250} style={{ outline: 'none' }}>
+        <RadarChart 
+          cx="50%" cy="50%" 
+          outerRadius="60%" 
+          data={data}
+          style={{ outline: 'none' }}
+          margin={{ top: 20, right: 20, bottom: 20, left: 20 }}
+        >
           <PolarGrid stroke="rgba(255,255,255,0.1)" />
           <PolarAngleAxis dataKey="subject" tick={{ fill: 'rgba(255,255,255,0.5)', fontSize: 10 }} />
           <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
-          <Radar name="Score" dataKey="A" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.3} />
+          <Radar name="Score" dataKey="A" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.3} isAnimationActive={true} />
         </RadarChart>
       </ResponsiveContainer>
     );

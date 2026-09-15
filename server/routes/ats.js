@@ -3,7 +3,7 @@ const router = express.Router();
 const db = require('../db/database');
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL_NAME = "llama-3.3-70b-versatile";
+const MODEL_NAME = "qwen/qwen3.8-27b";
 
 const systemPrompt = `You are an expert ATS (Applicant Tracking System) parser and technical recruiter. 
 Analyze the provided Resume and Job Description (JD). 
@@ -38,36 +38,50 @@ router.post('/scan', async (req, res, next) => {
       return res.status(400).json({ error: 'resume_text and jd_text are required' });
     }
 
-    // MOCK DATA FOR UI TESTING (Bypassing LLM)
-    await new Promise(r => setTimeout(r, 1500)); // Simulate API delay
-    
-    const resultJson = {
-      "overall_score": 75,
-      "section_scores": {
-        "skills_match": 80,
-        "experience_match": 70,
-        "education_match": 100,
-        "keyword_density": 65,
-        "role_alignment": 85
-      },
-      "keywords_matched": ["React", "JavaScript", "Node.js", "Express"],
-      "keywords_missing": ["TypeScript", "AWS", "GraphQL", "Docker"],
-      "llm_summary": "The candidate has a solid foundation in frontend technologies like React and JavaScript, which aligns well with the core requirements. However, there is a noticeable gap in backend and cloud infrastructure skills, specifically AWS and GraphQL, which are highly desired for this role.",
-      "llm_suggestions": [
-        "Highlight any exposure to TypeScript or strongly typed languages.",
-        "Consider adding a personal project that utilizes AWS services to demonstrate cloud proficiency.",
-        "Emphasize experience working with REST APIs as a bridge to GraphQL concepts."
-      ]
-    };
-
-    return res.json(resultJson);
-
     const settings = db.prepare('SELECT groq_api_key FROM user_settings WHERE id = 1').get();
-    if (!settings || !settings.groq_api_key) {
-      return res.status(401).json({ error: 'Groq API key not configured in Settings.' });
+    const groqKey = settings?.groq_api_key || process.env.GROQ_API_KEY;
+
+    if (!groqKey) {
+      return res.status(401).json({ error: 'Groq API key not configured in Settings or .env.' });
     }
 
-    const groqKey = settings.groq_api_key;
+    const messages = [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: `JOB DESCRIPTION:\n${jd_text}\n\nRESUME:\n${resume_text}` }
+    ];
+
+    const response = await fetch(GROQ_API_URL, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${groqKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: MODEL_NAME,
+        messages: messages,
+        response_format: { type: "json_object" },
+        temperature: 0.1
+      })
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      console.error("Groq API error:", errText);
+      return res.status(500).json({ error: `Groq API Error: ${response.statusText}` });
+    }
+
+    const responseData = await response.json();
+    const content = responseData.choices[0].message.content;
+    
+    let resultJson;
+    try {
+      resultJson = JSON.parse(content);
+    } catch (e) {
+      console.error("Failed to parse LLM JSON:", content);
+      return res.status(500).json({ error: "Failed to parse AI response as JSON" });
+    }
+
+    res.json(resultJson);
 
   } catch (error) {
     console.error("ATS Scan Error:", error);
@@ -187,12 +201,14 @@ router.patch('/scans/:id/attach-job', (req, res, next) => {
 router.get('/test-groq', async (req, res, next) => {
   try {
     const settings = db.prepare('SELECT groq_api_key FROM user_settings WHERE id = 1').get();
-    if (!settings || !settings.groq_api_key) {
-      return res.status(400).json({ success: false, error: 'No key provided' });
+    const groqKey = settings?.groq_api_key || process.env.GROQ_API_KEY;
+
+    if (!groqKey) {
+      return res.status(400).json({ success: false, error: 'No key provided in Settings or .env' });
     }
 
     const response = await fetch("https://api.groq.com/openai/v1/models", {
-      headers: { "Authorization": `Bearer ${settings.groq_api_key}` }
+      headers: { "Authorization": `Bearer ${groqKey}` }
     });
 
     if (response.ok) {

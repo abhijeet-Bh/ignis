@@ -25,7 +25,7 @@ export default function AppShell() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-base text-gray-100">
       {settings && settings.onboarding_completed === 0 && <OnboardingFlow />}
-      
+
       {/* Mobile Header */}
       <header className="md:hidden flex items-center justify-between p-4 border-b border-white/5 bg-base/50 backdrop-blur-xl sticky top-0 z-30">
         <div className="flex items-center gap-2">
@@ -36,18 +36,18 @@ export default function AppShell() {
             IGNIS
           </h1>
         </div>
-        <button 
+        <button
           onClick={() => setIsMobileMenuOpen(true)}
           className="p-2 bg-white/5 border border-white/10 rounded-lg text-white"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" /></svg>
         </button>
       </header>
 
       <Sidebar isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} />
-      
+
       <main className="flex-1 overflow-x-hidden pt-4 pb-20 md:py-0">
-        <div className="max-w-7xl mx-auto p-4 md:p-8 h-full">
+        <div className="max-w-8xl mx-auto p-4 md:p-8 h-full">
           <AnimatePresence mode="wait">
             <div key={location.pathname} className="h-full">
               <Outlet />
