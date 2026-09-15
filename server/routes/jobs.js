@@ -191,7 +191,7 @@ router.put('/:id', upload.single('company_logo_file'), (req, res, next) => {
     const updates = [];
     const params = [];
     
-    const fields = ['company', 'role', 'status', 'location', 'job_type', 'salary_min', 'salary_max', 'salary_type', 'currency', 'url', 'notes', 'priority', 'applied_at', 'deadline', 'operation_id', 'application_type', 'referrer_name', 'platform', 'job_id', 'experience_min', 'experience_max', 'confidence'];
+    const fields = ['company', 'role', 'status', 'location', 'job_type', 'salary_min', 'salary_max', 'salary_type', 'currency', 'url', 'notes', 'priority', 'applied_at', 'deadline', 'operation_id', 'application_type', 'referrer_name', 'platform', 'job_id', 'experience_min', 'experience_max', 'confidence', 'ats_score', 'ats_keywords_matched', 'ats_keywords_missing', 'ats_scanned_at'];
     
     for (const field of fields) {
       if (parsedBody[field] !== undefined) {

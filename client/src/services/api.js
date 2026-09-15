@@ -49,4 +49,13 @@ export const studyPlanApi = {
   delete: (id) => api.delete(`/study-plans/${id}`).then(res => res.data)
 };
 
+export const atsApi = {
+  scan: (data) => api.post('/ats/scan', data).then(res => res.data),
+  saveScans: (data) => api.post('/ats/scans', data).then(res => res.data),
+  getScans: (params) => api.get('/ats/scans', { params }).then(res => res.data),
+  getScanById: (id) => api.get(`/ats/scans/${id}`).then(res => res.data),
+  deleteScan: (id) => api.delete(`/ats/scans/${id}`).then(res => res.data),
+  attachToJob: (id, jobId) => api.patch(`/ats/scans/${id}/attach-job`, { job_id: jobId }).then(res => res.data),
+};
+
 export default api;

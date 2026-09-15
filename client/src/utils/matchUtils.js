@@ -31,7 +31,16 @@ export const calculateMatch = (job, settings) => {
   
   let overallMatch = 0;
   let hasMatchData = false;
-  if (hasExpReq || jobSkills.length > 0 || job.confidence > 0) {
+  let hasAtsScore = false;
+  let atsScore = 0;
+
+  if (job.ats_score !== undefined && job.ats_score !== null) {
+    hasMatchData = true;
+    hasAtsScore = true;
+    atsScore = job.ats_score;
+    // New weighted formula: ATS 60%, Exp 15%, Skills 15%, Conf 10%
+    overallMatch = Math.round((atsScore * 0.60) + (experienceMatch * 0.15) + (skillsMatch * 0.15) + (confidenceMatch * 0.10));
+  } else if (hasExpReq || jobSkills.length > 0 || job.confidence > 0) {
     hasMatchData = true;
     let total = 0;
     let count = 0;
@@ -43,6 +52,8 @@ export const calculateMatch = (job, settings) => {
 
   return {
     hasMatchData,
+    hasAtsScore,
+    atsScore,
     overallMatch,
     experienceMatch,
     skillsMatch,

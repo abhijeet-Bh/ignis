@@ -9,6 +9,7 @@ import Settings from './pages/Settings';
 import DSALog from './pages/DSALog';
 import StudyPlan from './pages/StudyPlan';
 import Analytics from './pages/Analytics';
+import ATSScanner from './pages/ATSScanner';
 
 function App() {
   const location = useLocation();
@@ -22,6 +23,7 @@ function App() {
           <Route path="dsa" element={<DSALog />} />
           <Route path="study-plan" element={<StudyPlan />} />
           <Route path="analytics" element={<Analytics />} />
+          <Route path="ats" element={<ATSScanner />} />
           <Route path="settings" element={<Settings />} />
           {/* Fallback for other routes */}
           <Route path="*" element={<Dashboard />} />

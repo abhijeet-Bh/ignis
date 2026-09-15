@@ -9,7 +9,7 @@ import { calculateMatch, getMatchColor } from '../../utils/matchUtils';
 
 export default function JobCard({ job, onEdit, onDelete, onView }) {
   const { settings } = useSettingsStore();
-  const { hasMatchData, overallMatch } = calculateMatch(job, settings);
+  const { hasMatchData, overallMatch, hasAtsScore, atsScore } = calculateMatch(job, settings);
 
   // Generate a random gradient based on company name for the avatar
   const getGradient = (name) => {
@@ -155,7 +155,14 @@ export default function JobCard({ job, onEdit, onDelete, onView }) {
         {hasMatchData && (
           <div className="w-full mt-2 bg-[#1a1d24] border border-white/5 rounded-xl p-3 pb-5">
             <div className="flex justify-between items-center mb-3">
-              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Match Score</span>
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+                {hasAtsScore ? 'AI ATS Match' : 'Match Score'}
+              </span>
+              {hasAtsScore && (
+                <span className="text-[9px] font-bold text-accent-blue bg-accent-blue/10 px-1.5 py-0.5 rounded border border-accent-blue/20">
+                  ATS: {atsScore}%
+                </span>
+              )}
             </div>
             <div className="relative mx-2">
               {/* Full gradient bar */}

@@ -27,8 +27,8 @@ router.get('/', (req, res, next) => {
     // Create default if none exists
     if (!settings) {
       db.prepare(`
-        INSERT INTO user_settings (id, name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection, global_rating) 
-        VALUES (1, 'Agent', 'Software Engineer', 'USD', 0, 0, '["LinkedIn", "GlassDoor", "CareerSite"]', 0, 1, 1)
+        INSERT INTO user_settings (id, name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection, global_rating, groq_api_key) 
+        VALUES (1, 'Agent', 'Software Engineer', 'USD', 0, 0, '["LinkedIn", "GlassDoor", "CareerSite"]', 0, 1, 1, NULL)
       `).run();
       settings = db.prepare('SELECT * FROM user_settings WHERE id = 1').get();
     }
@@ -66,7 +66,7 @@ router.get('/', (req, res, next) => {
 // PUT /api/settings - Update settings
 router.put('/', upload.single('profile_picture'), (req, res, next) => {
   try {
-    const { name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection, global_rating, user_experience, user_skills, study_plan_durations, study_plan_default_duration, study_plan_daily_goal_label } = req.body;
+    const { name, title, base_currency, enable_company_logos, onboarding_completed, platforms_list, enable_global_tracker, streak_protection, global_rating, user_experience, user_skills, study_plan_durations, study_plan_default_duration, study_plan_daily_goal_label, groq_api_key } = req.body;
     let updateQuery = 'UPDATE user_settings SET name = ?, title = ?, base_currency = ?, enable_company_logos = ?, onboarding_completed = ?, enable_global_tracker = ?, streak_protection = ?, global_rating = ?';
     let params = [
       name, 
@@ -107,6 +107,11 @@ router.put('/', upload.single('profile_picture'), (req, res, next) => {
     if (study_plan_daily_goal_label !== undefined) {
       updateQuery += ', study_plan_daily_goal_label = ?';
       params.push(study_plan_daily_goal_label);
+    }
+
+    if (groq_api_key !== undefined) {
+      updateQuery += ', groq_api_key = ?';
+      params.push(groq_api_key);
     }
 
     // If a new file was uploaded, update the picture path

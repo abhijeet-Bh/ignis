@@ -24,6 +24,10 @@ CREATE TABLE IF NOT EXISTS jobs (
   experience_max REAL,
   skills      TEXT,
   confidence  INTEGER,
+  ats_score   INTEGER DEFAULT NULL,
+  ats_keywords_matched TEXT DEFAULT NULL,
+  ats_keywords_missing TEXT DEFAULT NULL,
+  ats_scanned_at TEXT DEFAULT NULL,
   created_at  TEXT DEFAULT (datetime('now')),
   updated_at  TEXT DEFAULT (datetime('now'))
 );
@@ -36,6 +40,20 @@ CREATE TABLE IF NOT EXISTS operations (
   created_at_changes INTEGER DEFAULT 0,
   status TEXT DEFAULT 'Active',
   created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS ats_scans (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  job_id           INTEGER DEFAULT NULL REFERENCES jobs(id) ON DELETE SET NULL,
+  score            INTEGER NOT NULL,
+  resume_text      TEXT NOT NULL,
+  jd_text          TEXT NOT NULL,
+  keywords_matched TEXT DEFAULT '[]',
+  keywords_missing TEXT DEFAULT '[]',
+  section_scores   TEXT DEFAULT '{}',
+  llm_summary      TEXT,
+  llm_suggestions  TEXT DEFAULT '[]',
+  created_at       TEXT DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS dsa_entries (
@@ -77,7 +95,8 @@ CREATE TABLE IF NOT EXISTS user_settings (
   streak_protection BOOLEAN DEFAULT 1,
   global_rating BOOLEAN DEFAULT 1,
   user_experience INTEGER,
-  user_skills TEXT DEFAULT '[]'
+  user_skills TEXT DEFAULT '[]',
+  groq_api_key TEXT DEFAULT NULL
 );
 
 CREATE TABLE IF NOT EXISTS study_plans (

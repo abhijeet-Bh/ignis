@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, User, Briefcase, Coins, Building, Save, Target, Trash2, ShieldAlert, Plus, X, Globe, Edit3, Star } from 'lucide-react';
+import { Camera, User, Briefcase, Coins, Building, Save, Target, Trash2, ShieldAlert, Plus, X, Globe, Edit3, Star, ScanSearch, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useSettingsStore from '../store/useSettingsStore';
 import useOperationStore from '../store/useOperationStore';
@@ -46,6 +46,10 @@ export default function Settings() {
   const [newSkill, setNewSkill] = useState('');
   const [previewImage, setPreviewImage] = useState(null);
   const [file, setFile] = useState(null);
+  const [groqApiKey, setGroqApiKey] = useState('');
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [isTestingGroq, setIsTestingGroq] = useState(false);
+  const [groqStatus, setGroqStatus] = useState(null); // null | 'success' | 'error'
   
   // Study Plan Settings
   const [studyPlanDurations, setStudyPlanDurations] = useState(['1W', '1M', '3M', '6M', '1Y', 'CUSTOM']);
@@ -96,6 +100,7 @@ export default function Settings() {
       if (settings.profile_picture) {
         setPreviewImage(`http://${window.location.hostname}:3001${settings.profile_picture}`);
       }
+      setGroqApiKey(settings.groq_api_key || '');
     }
   }, [settings]);
 
@@ -139,6 +144,34 @@ export default function Settings() {
     }
   };
 
+  const handleTestGroq = async () => {
+    if (!groqApiKey.trim()) {
+      toast.error('Please enter an API key first');
+      return;
+    }
+    
+    setIsTestingGroq(true);
+    setGroqStatus(null);
+    try {
+      const response = await fetch(`http://${window.location.hostname}:3001/api/ats/test-groq`, {
+        method: 'GET'
+      });
+      const data = await response.json();
+      if (data.success) {
+        setGroqStatus('success');
+        toast.success('Connection successful!');
+      } else {
+        setGroqStatus('error');
+        toast.error('Connection failed: Invalid API key');
+      }
+    } catch (error) {
+      setGroqStatus('error');
+      toast.error('Connection failed');
+    } finally {
+      setIsTestingGroq(false);
+    }
+  };
+
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     const formData = new FormData();
@@ -160,6 +193,7 @@ export default function Settings() {
     formData.append('study_plan_durations', JSON.stringify(studyPlanDurations));
     formData.append('study_plan_default_duration', studyPlanDefaultDuration);
     formData.append('study_plan_daily_goal_label', studyPlanDailyGoalLabel);
+    formData.append('groq_api_key', groqApiKey);
     if (file) {
       formData.append('profile_picture', file);
     }
@@ -489,6 +523,59 @@ export default function Settings() {
                   />
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* AI & ATS Settings Section */}
+          <div className="glass-panel p-8 space-y-6 border border-accent-blue/20">
+            <h2 className="text-xl font-heading font-semibold text-white border-b border-white/5 pb-4 flex items-center gap-2">
+              <ScanSearch className="text-accent-blue" /> AI & ATS Settings
+            </h2>
+            
+            <div className="space-y-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-gray-400 flex justify-between items-end">
+                  <span>Groq API Key</span>
+                  <a href="https://console.groq.com" target="_blank" rel="noreferrer" className="text-xs text-accent-blue hover:underline flex items-center gap-1">
+                    Get Free Key <ExternalLink size={12} />
+                  </a>
+                </label>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <input 
+                      type={showApiKey ? "text" : "password"} 
+                      className="input-field w-full pr-12 font-mono text-sm" 
+                      placeholder="gsk_..." 
+                      value={groqApiKey}
+                      onChange={e => setGroqApiKey(e.target.value)}
+                    />
+                    <button 
+                      type="button"
+                      onClick={() => setShowApiKey(!showApiKey)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 hover:text-gray-300 font-bold uppercase"
+                    >
+                      {showApiKey ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
+                  <button 
+                    type="button" 
+                    onClick={handleTestGroq}
+                    disabled={isTestingGroq}
+                    className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-white text-sm font-medium transition-colors flex items-center gap-2 min-w-[140px] justify-center"
+                  >
+                    {isTestingGroq ? (
+                      <span className="flex items-center gap-2">Testing...</span>
+                    ) : (
+                      <span className="flex items-center gap-2">Test Connection</span>
+                    )}
+                  </button>
+                </div>
+                {groqStatus === 'success' && <p className="text-xs text-emerald-400 font-medium">✅ Connection successful</p>}
+                {groqStatus === 'error' && <p className="text-xs text-rose-400 font-medium">❌ Connection failed</p>}
+              </div>
+              <p className="text-xs text-gray-500">
+                Your resume text is NOT stored in the database. You will provide it dynamically each time you run a scan on the ATS Scanner page to ensure it's tailored perfectly for the job.
+              </p>
             </div>
           </div>
 

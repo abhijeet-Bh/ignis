@@ -121,6 +121,8 @@ export default function JobEntryModal({ job, isOpen, onClose, onEdit }) {
 
   const {
     hasMatchData,
+    hasAtsScore,
+    atsScore,
     overallMatch,
     experienceMatch,
     skillsMatch,
@@ -277,8 +279,51 @@ export default function JobEntryModal({ job, isOpen, onClose, onEdit }) {
                                 </div>
                               </div>
                             )}
+
+                            {hasAtsScore && (
+                              <div>
+                                <div className="flex justify-between text-xs font-bold mb-1">
+                                  <span className="text-accent-blue">ATS AI Score</span>
+                                  <span className={getMatchColor(atsScore)}>{atsScore}%</span>
+                                </div>
+                                <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden">
+                                  <div className={`h-full ${getMatchBgColor(atsScore)} rounded-full`} style={{ width: atsScore + '%' }} />
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </div>
+
+                        {/* ATS Keywords matched and missing if available */}
+                        {hasAtsScore && (job.ats_keywords_matched || job.ats_keywords_missing) && (
+                          <div className="mt-6 pt-5 border-t border-white/5 space-y-4">
+                            {job.ats_keywords_matched && JSON.parse(job.ats_keywords_matched).length > 0 && (
+                              <div>
+                                <h4 className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Matched Keywords</h4>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {JSON.parse(job.ats_keywords_matched).map((kw, i) => (
+                                    <span key={i} className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                      {kw}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            
+                            {job.ats_keywords_missing && JSON.parse(job.ats_keywords_missing).length > 0 && (
+                              <div>
+                                <h4 className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Missing Keywords</h4>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {JSON.parse(job.ats_keywords_missing).map((kw, i) => (
+                                    <span key={i} className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                                      {kw}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </Section>
                   )}
