@@ -40,6 +40,9 @@ export default function ATSScanner() {
   const [fileName, setFileName] = useState('');
   const fileInputRef = useRef(null);
   
+  const [isEditResumeModalOpen, setIsEditResumeModalOpen] = useState(false);
+  const [isEditJdModalOpen, setIsEditJdModalOpen] = useState(false);
+  
   const [isAttachModalOpen, setIsAttachModalOpen] = useState(false);
   const [jobSearch, setJobSearch] = useState('');
 
@@ -72,6 +75,7 @@ export default function ATSScanner() {
       }
       
       setResumeText(fullText);
+      setIsEditResumeModalOpen(true); // Automatically open the modal to review
       toast.success('PDF parsed! Please review and edit the text before scanning.');
     } catch (error) {
       console.error('PDF parsing error:', error);
@@ -180,20 +184,46 @@ export default function ATSScanner() {
             
             <div className="flex-1 flex flex-col gap-6">
               {/* JD Input */}
-              <div className="flex flex-col flex-1 min-h-[250px]">
+              <div className="flex flex-col flex-1 min-h-[220px]">
                 <label className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">
                   <span className="flex items-center gap-2"><Target size={14} /> Job Description</span>
                 </label>
-                <textarea
-                  className="input-field flex-1 resize-none font-mono text-sm"
-                  placeholder="Paste the full job description here..."
-                  value={jdText}
-                  onChange={(e) => setJdText(e.target.value)}
-                />
+                <div className="flex-1 flex flex-col items-center justify-center bg-black/20 rounded-xl border border-white/5 border-dashed p-6 text-center hover:border-white/10 transition-colors">
+                  {jdText ? (
+                    <>
+                      <div className="w-12 h-12 bg-blue-500/10 text-blue-400 rounded-full flex items-center justify-center mb-3">
+                        <CheckCircle2 size={24} />
+                      </div>
+                      <h3 className="text-white font-medium mb-1">Job Description Ready</h3>
+                      <p className="text-xs text-gray-400 mb-4 line-clamp-2 max-w-xs">{jdText}</p>
+                      
+                      <button 
+                        onClick={() => setIsEditJdModalOpen(true)}
+                        className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-lg text-sm text-white font-medium transition-colors"
+                      >
+                        Edit Job Description
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="w-12 h-12 bg-white/5 text-gray-500 rounded-full flex items-center justify-center mb-3">
+                        <Target size={24} />
+                      </div>
+                      <h3 className="text-gray-300 font-medium mb-1">No Job Description</h3>
+                      <p className="text-xs text-gray-500 mb-4">Paste the job description you want to scan against.</p>
+                      <button 
+                        onClick={() => setIsEditJdModalOpen(true)}
+                        className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-lg text-sm text-gray-300 font-medium transition-colors"
+                      >
+                        Paste JD
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
 
               {/* Resume Input */}
-              <div className="flex flex-col flex-1 min-h-[250px]">
+              <div className="flex flex-col flex-1 min-h-[220px]">
                 <label className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">
                   <span className="flex items-center gap-2"><FileText size={14} /> Tailored Resume</span>
                   
@@ -214,23 +244,48 @@ export default function ATSScanner() {
                   </div>
                 </label>
 
-                {fileName && (
-                  <div className="mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs flex items-start gap-2">
-                    <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                    <p>
-                      <strong>PDF Parsed Successfully!</strong><br />
-                      Please review and edit the text below. Remove any unwanted sections or irrelevant data before clicking "Scan" to save on AI tokens.
-                    </p>
-                  </div>
-                )}
-
-                <textarea
-                  className="input-field flex-1 resize-none font-mono text-sm"
-                  placeholder="Paste your resume text here, or upload a PDF using the button above. (Review and edit before scanning!)"
-                  value={resumeText}
-                  onChange={(e) => setResumeText(e.target.value)}
-                />
-                {fileName && <p className="text-[10px] text-emerald-400 mt-1 text-right truncate">File: {fileName}</p>}
+                <div className="flex-1 flex flex-col items-center justify-center bg-black/20 rounded-xl border border-white/5 border-dashed p-6 text-center hover:border-white/10 transition-colors">
+                  {resumeText ? (
+                    <>
+                      <div className="w-12 h-12 bg-emerald-500/10 text-emerald-400 rounded-full flex items-center justify-center mb-3">
+                        <CheckCircle2 size={24} />
+                      </div>
+                      <h3 className="text-white font-medium mb-1">Resume Data Ready</h3>
+                      <p className="text-xs text-gray-400 mb-4 line-clamp-2 max-w-xs">{resumeText}</p>
+                      
+                      <button 
+                        onClick={() => setIsEditResumeModalOpen(true)}
+                        className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-lg text-sm text-white font-medium transition-colors"
+                      >
+                        Review & Edit Data
+                      </button>
+                      {fileName && <p className="text-[10px] text-emerald-400 mt-3 truncate max-w-[200px]">File: {fileName}</p>}
+                    </>
+                  ) : (
+                    <>
+                      <div className="w-12 h-12 bg-white/5 text-gray-500 rounded-full flex items-center justify-center mb-3">
+                        <FileText size={24} />
+                      </div>
+                      <h3 className="text-gray-300 font-medium mb-1">No Resume Provided</h3>
+                      <p className="text-xs text-gray-500 mb-4">Upload a PDF or paste your text manually.</p>
+                      
+                      <div className="flex gap-2">
+                        <button 
+                          onClick={() => fileInputRef.current?.click()}
+                          className="px-4 py-2 bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
+                        >
+                          <UploadCloud size={16} /> Upload PDF
+                        </button>
+                        <button 
+                          onClick={() => setIsEditResumeModalOpen(true)}
+                          className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-lg text-sm text-gray-300 font-medium transition-colors"
+                        >
+                          Paste Text
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -508,6 +563,110 @@ export default function ATSScanner() {
                     </button>
                   ))
                 )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Edit Resume Modal */}
+      <AnimatePresence>
+        {isEditResumeModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => setIsEditResumeModalOpen(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-surface border border-white/10 rounded-2xl shadow-2xl p-6 relative z-10 w-full max-w-3xl flex flex-col h-[80vh]"
+            >
+              <button 
+                onClick={() => setIsEditResumeModalOpen(false)}
+                className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-white rounded-lg transition-colors"
+              >
+                <X size={20} />
+              </button>
+
+              <h2 className="text-xl font-heading font-bold text-white mb-2 flex items-center gap-2">
+                <FileText className="text-accent-blue" /> Review & Edit Resume Data
+              </h2>
+              
+              <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs flex items-start gap-2 shrink-0">
+                <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                <p>
+                  <strong>Save AI Tokens!</strong><br />
+                  Remove any unwanted sections (like cover letters, references, or irrelevant headers) before scanning. The AI only needs your core experience and skills.
+                </p>
+              </div>
+
+              <textarea
+                className="input-field flex-1 resize-none font-mono text-sm w-full custom-scrollbar"
+                placeholder="Paste your resume text here..."
+                value={resumeText}
+                onChange={(e) => setResumeText(e.target.value)}
+              />
+
+              <div className="flex justify-end mt-4 shrink-0">
+                <button 
+                  onClick={() => setIsEditResumeModalOpen(false)}
+                  className="btn-primary px-6 py-2"
+                >
+                  Save & Close
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Edit JD Modal */}
+      <AnimatePresence>
+        {isEditJdModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => setIsEditJdModalOpen(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-surface border border-white/10 rounded-2xl shadow-2xl p-6 relative z-10 w-full max-w-3xl flex flex-col h-[80vh]"
+            >
+              <button 
+                onClick={() => setIsEditJdModalOpen(false)}
+                className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-white rounded-lg transition-colors"
+              >
+                <X size={20} />
+              </button>
+
+              <h2 className="text-xl font-heading font-bold text-white mb-4 flex items-center gap-2">
+                <Target className="text-accent-blue" /> Edit Job Description
+              </h2>
+
+              <textarea
+                className="input-field flex-1 resize-none font-mono text-sm w-full custom-scrollbar"
+                placeholder="Paste the full job description here..."
+                value={jdText}
+                onChange={(e) => setJdText(e.target.value)}
+              />
+
+              <div className="flex justify-end mt-4 shrink-0">
+                <button 
+                  onClick={() => setIsEditJdModalOpen(false)}
+                  className="btn-primary px-6 py-2"
+                >
+                  Save & Close
+                </button>
               </div>
             </motion.div>
           </div>
